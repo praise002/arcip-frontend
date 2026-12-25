@@ -12,6 +12,8 @@ export type RequestOptions = {
   query?: Query
   headers?: Record<string, string>
   signal?: AbortSignal
+  /** Never refresh the session and replay on a 401. The refresh call itself sets this. */
+  noRefresh?: boolean
 }
 
 /** What every failed call throws. `status` is 0 when no response arrived. */
@@ -39,6 +41,26 @@ let tokenProvider: () => string | null = () => null
 /** The sign-in code registers how to read the access token; until then no header is sent. */
 export function setTokenProvider(provider: () => string | null): void {
   tokenProvider = provider
+}
+
+let refreshHandler: (() => Promise<unknown>) | null = null
+let signOutHandler: (() => void) | null = null
+
+/** The session registers how to refresh; a request that fails with an expired token replays once. */
+export function setRefreshHandler(handler: (() => Promise<unknown>) | null): void {
+  refreshHandler = handler
+}
+
+/** Called when a replayed request is still refused: the session is no good. */
+export function setSignOutHandler(handler: (() => void) | null): void {
+  signOutHandler = handler
+}
+
+/** 401 codes that mean the access token, not the caller's input, was the problem. */
+const TOKEN_ERRORS = new Set(['invalid_token', 'access_token_required'])
+
+function isTokenError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401 && TOKEN_ERRORS.has(error.errCode)
 }
 
 function baseUrl(): string {
@@ -80,6 +102,27 @@ async function request<T>(
   method: string,
   path: string,
   options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  try {
+    return await send<T>(method, path, options)
+  } catch (error) {
+    if (options.noRefresh || !refreshHandler || !isTokenError(error)) throw error
+  }
+  // The access token was refused: refresh once (shared with any other request that failed
+  // the same way), then replay once. A second refusal means the session is no good.
+  await refreshHandler()
+  try {
+    return await send<T>(method, path, options)
+  } catch (error) {
+    if (isTokenError(error)) signOutHandler?.()
+    throw error
+  }
+}
+
+async function send<T>(
+  method: string,
+  path: string,
+  options: RequestOptions,
 ): Promise<ApiResult<T>> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   const token = tokenProvider()

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from '@/App'
 import { ConfigError } from '@/components/ConfigError'
+import '@/lib/auth'
 import { parseEnv } from '@/lib/env'
 import { createQueryClient } from '@/lib/query'
 

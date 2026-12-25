@@ -25,7 +25,7 @@ Slice fields: **Covers** (requirements), **Proves** (acceptance criteria), **Pro
 
 ## F1 Sign-in and sessions
 
-- [ ] **F1.1 Session store and refresh.** Covers R-AUT-1 to 6, 17. Proves AC-AUT-1 to 6, 26. Proof: `npx vitest run src/lib/auth`.
+- [x] **F1.1 Session store and refresh.** Covers R-AUT-1 to 6, 17. Proves AC-AUT-1, 2, 4, 6, 26 and the session half of AC-AUT-3 and 5 (the redirect to `/login` and the loading screen move to F1.2). Proof: `npx vitest run src/lib/auth`.
 - [ ] **F1.2 Routing and guards.** Covers R-AUT-7, 14 (placeholder home). Proves AC-AUT-7, 8. Proof: `npx vitest run src/routes`. Check yourself: visit `/` signed out.
 - [ ] **F1.3 Register and verify email.** Covers R-AUT-8, 9, 15, 16. Proves AC-AUT-9 to 13, 24, 25. Proof: `npx vitest run src/features/auth`.
 - [ ] **F1.4 Password login.** Covers R-AUT-10. Proves AC-AUT-14 to 16. Proof: `npx vitest run src/features/auth`.

@@ -1,43 +1,47 @@
 # Verification Report
 
-**Scope:** Slice F0.5 (lint rules, CI and deploy config), the last F0 slice. Uncommitted changes since `e7f043a`.
+**Scope:** Slice F1.1 (session store and refresh). Uncommitted changes since `17ac0e3`.
 **Date:** 2026-12-25
 **Blockers:** 0
 **Major:** 0
 **Minor:** 5
 **Verdict:** PASS
-**Not verified:** the CI workflow has never run on GitHub (only `actionlint` and the same commands locally); the Playwright browser install step on a clean runner; the CSP and rewrite against a real Vercel deployment (checked only by parsing `vercel.json`).
+**Not verified:** the real browser Web Locks API (jsdom has none; tests use a fake lock with the same queueing rules, and the real wrapper is a four-line adapter no test runs); behaviour in a real browser with two tabs; the UI halves of AC-AUT-3 (redirect to `/login`) and AC-AUT-5 (loading screen), which belong to F1.2.
 
 ## Findings
 
 | # | Severity | Location | Finding | Why it matters | Remediation |
 |---|---|---|---|---|---|
-| 1 | minor | `vercel.json` CSP `connect-src` | Holds the placeholder `https://api.arcip.example`. | A production build cannot call the API until it is replaced. | Replace at F7 when the backend URL exists. Recorded in README and plan open questions. |
-| 2 | minor | `vercel.json` CSP `style-src` | Allows `'unsafe-inline'` for styles. | Tailwind and the UI library set inline style attributes. Scripts stay strict. | Revisit if the UI library can run without inline styles. |
-| 3 | minor | `eslint.config.js` | The `fetch` ban matches `fetch(...)` and `window/globalThis/self.fetch(...)`. It does not catch an alias such as `const f = fetch`. | Someone could bypass the rule deliberately. | Accept: the rule stops accidents. Code review covers deliberate bypasses. |
-| 4 | minor | CI | `actionlint` is not a CI step. AC-SCF-14 was proven by a one-off local run. | A later workflow edit could break without notice. | Add an `actionlint` step when the workflow grows. |
-| 5 | minor | `package.json` | ESLint pinned to 9 because `eslint-plugin-jsx-a11y` does not support 10; TypeScript pinned to 5.9 (F10). | Two tools held back. | Revisit both pins together when the plugins catch up. |
+| 1 | minor | `src/lib/auth/session.ts` `browserLocks` | The real `navigator.locks` adapter is never executed by a test. | If it misbehaves, tabs could refresh at once and one would be logged out. | Add a Playwright test with two pages in one context once a page uses the session (F1.2), or at least one call in e2e. |
+| 2 | minor | `src/lib/api/client.ts` `noRefresh` | No committed test for a refresh call that is itself refused while the client is connected. I ran a throwaway test: one refresh call, signed out, no loop. | Without `noRefresh` this path would wait on itself forever. | Add that test to `session.test.ts`. |
+| 3 | minor | `session.ts` `restore` | After `unreachable` nothing retries. | A person who loads the app offline has to reload by hand. | F1.2 shows a retry button on that state. |
+| 4 | minor | `session.ts` `onStorage` | If a refresh is in flight when another tab signs out, it could write a new token back. The backend has revoked the old one, so that refresh answers 401 and ends the session again. | Self-correcting, but relies on the backend. | None needed. |
+| 5 | minor | `session.ts` `signOut` | It clears local state only; calling `POST /auth/logout` is F1.7. | Until then a signed-out token stays valid server-side. | F1.7. |
 
 ## Requirement map
 
 | ID | Requirement | Test that proves it | Status |
 |---|---|---|---|
-| R-SCF-11 / AC-SCF-10 | Lint bans `dangerouslySetInnerHTML` and `fetch` outside `src/lib/api/`; Prettier with Tailwind plugin | `src/lint.test.ts` (8 tests, run ESLint on code that breaks each rule, plus allowed locations); `npm run format:check` | Verified |
-| R-SCF-12 | `vercel.json` rewrite and security headers | `src/deploy-config.test.ts` (rewrite matches routes, not files; CSP directives; other headers) | Verified (parsed, not deployed) |
-| R-SCF-13 | CI runs install, typecheck, lint, test, build, e2e | `src/deploy-config.test.ts` (triggers, each command, browser install before e2e) | Verified (not run on GitHub) |
-| AC-SCF-14 | Workflow passes `actionlint`, job list matches R-SCF-13 | `actionlint` exit 0; also caught 2 planted errors in a bad file | Verified |
-| R-SCF-14 | README covers setup, scripts, backend settings, API types | Read against the code: `BACKEND_CORS_ORIGINS`, `FRONTEND_CALLBACK_URL` exist in the backend `config.py` | Verified by reading |
-| AC-SCF-1 | All scripts exit 0 on a clean checkout after `npm ci` | Ran in a fresh copy without `.env`: all passed | Verified |
+| R-AUT-1 | Access token in memory, refresh token under one key | `session.test.ts` "keeps the access token in memory and the refresh token under one key"; sign out clears both | Verified |
+| R-AUT-2 / AC-AUT-2 | Single-flight, serialised across tabs, fresh read inside the lock | "two tabs refreshing together never send the same refresh token twice" (fails when the lock is removed) | Verified (fake lock) |
+| AC-AUT-1 | Two 401s cause one refresh, both replay | "two requests that both get a 401 cause one refresh and both replay" (fails when single-flight is removed) | Verified |
+| R-AUT-3 | Refresh once, replay once, second 401 signs out | "replays once...", "a second 401 after the replay signs the user out", "does not refresh for a 401 that is not about the token" | Verified |
+| AC-AUT-3 | Second 401 signs out and goes to `/login` | Session half proven; redirect is F1.2 | Partly (by design) |
+| R-AUT-4 / AC-AUT-4 | Only a 401 on refresh signs out | network error, 503 keep the session; 401 clears; "surfaces a network failure during refresh without signing out" | Verified |
+| R-AUT-5 / AC-AUT-5 | Restore on start | "restoring until the refresh finishes, then replaces the token"; rejected token; network failure gives `unreachable` | Session half verified; loading screen is F1.2 |
+| R-AUT-6 / AC-AUT-6 | Another tab clearing the key signs this tab out | three `storage` event tests (cleared, rotated, other key) | Verified |
+| R-AUT-17 / AC-AUT-26 | No token in console, history, other storage | "writes no token to the console, history or any other storage" (spies on console, `pushState`, `replaceState`, `setItem`; checks `sessionStorage` and cookies) | Verified |
 
 ## Commands run
 
 - `npm run typecheck`: exit 0
-- `npm run lint`: exit 0, no warnings
-- `npm run format:check`: all files formatted
-- `npm test`: 12 files, 57 tests passed
-- `npm run build`: built in 3.21s
+- `npm run lint`: exit 0
+- `npm run format:check`: clean
+- `npm test`: 13 files, 77 tests passed
+- `npm run build`: built in 1.04s
 - `npm run e2e`: 3 passed
 - `npm audit --omit=dev`: 0 vulnerabilities
 - `node scripts/gen-api.mjs --check`: exit 0
-- `actionlint .github/workflows/ci.yml`: exit 0
-- Security scan: no `dangerouslySetInnerHTML`, `localStorage`, `eval` in app code; the only `console` is in `scripts/gen-api.mjs` (exempt by rule); no secrets; `.env` is ignored.
+- Mutation checks (this slice's implement run): removing the lock fails only AC-AUT-2; removing single-flight fails only AC-AUT-1.
+- Throwaway test for finding 2: passed, then deleted.
+- Security scan: `localStorage` and the `Authorization` header are used only in `session.ts` and `client.ts`; no `dangerouslySetInnerHTML`, `eval` or `console` in app code; no secrets.

@@ -1,0 +1,179 @@
+import {
+  api,
+  ApiError,
+  setRefreshHandler,
+  setSignOutHandler,
+  setTokenProvider,
+} from '@/lib/api/client'
+
+/** The only place the refresh token is stored. Nothing else reads or writes it. */
+export const REFRESH_KEY = 'arcip.refresh'
+const LOCK_NAME = 'arcip-refresh'
+
+export type SessionStatus =
+  /** No session. Public pages only. */
+  | 'signedOut'
+  /** A stored refresh token is being exchanged for an access token. */
+  | 'restoring'
+  | 'signedIn'
+  /** The stored token could not be checked because the server could not be reached. */
+  | 'unreachable'
+
+export type Snapshot = { readonly status: SessionStatus }
+export type Tokens = { access: string; refresh: string }
+
+/** The part of the browser's Web Locks API that the session needs. */
+export type Locks = { request<T>(name: string, callback: () => Promise<T>): Promise<T> }
+
+function browserLocks(): Locks | undefined {
+  if (typeof navigator === 'undefined' || !('locks' in navigator)) return undefined
+  return {
+    // `LockManager.request` wraps the callback's result in its own promise type.
+    request: async <T>(name: string, callback: () => Promise<T>) =>
+      (await navigator.locks.request(name, () => callback())) as T,
+  }
+}
+
+function readRefresh(): string | null {
+  try {
+    return localStorage.getItem(REFRESH_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeRefresh(token: string): void {
+  try {
+    localStorage.setItem(REFRESH_KEY, token)
+  } catch {
+    // Storage is blocked: the session lasts until the page closes.
+  }
+}
+
+function removeRefresh(): void {
+  try {
+    localStorage.removeItem(REFRESH_KEY)
+  } catch {
+    // Nothing stored, nothing to remove.
+  }
+}
+
+function requestRefresh(refreshToken: string): Promise<Tokens> {
+  return api
+    .post<Tokens>('/auth/token/refresh', {
+      headers: { Authorization: `Bearer ${refreshToken}` },
+      noRefresh: true,
+    })
+    .then((result) => result.data)
+}
+
+export type SessionDeps = { locks?: Locks | undefined }
+
+/**
+ * The user's session: the access token lives in memory, the refresh token in `localStorage`.
+ * Refresh tokens work once, so refreshing is single-flight in this tab and serialised across
+ * tabs with a Web Lock; inside the lock the stored token is read fresh, so a token another
+ * tab already rotated is the one used.
+ */
+export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
+  let accessToken: string | null = null
+  let snapshot: Snapshot = { status: readRefresh() ? 'restoring' : 'signedOut' }
+  let inFlight: Promise<string> | null = null
+  const listeners = new Set<() => void>()
+
+  function setStatus(status: SessionStatus): void {
+    if (snapshot.status === status) return
+    snapshot = { status }
+    for (const listener of listeners) listener()
+  }
+
+  function store(tokens: Tokens): void {
+    accessToken = tokens.access
+    writeRefresh(tokens.refresh)
+    setStatus('signedIn')
+  }
+
+  function forget(): void {
+    accessToken = null
+    setStatus('signedOut')
+  }
+
+  function signIn(tokens: Tokens): void {
+    store(tokens)
+  }
+
+  function signOut(): void {
+    removeRefresh()
+    forget()
+  }
+
+  async function refreshLocked(): Promise<string> {
+    const stored = readRefresh()
+    if (!stored) {
+      forget()
+      throw new ApiError({ status: 401, errCode: 'invalid_token', message: 'Not signed in' })
+    }
+    try {
+      const tokens = await requestRefresh(stored)
+      store(tokens)
+      return tokens.access
+    } catch (error) {
+      // Only a refusal ends the session. A network failure or a 5xx may pass.
+      if (error instanceof ApiError && error.status === 401) signOut()
+      throw error
+    }
+  }
+
+  function refresh(): Promise<string> {
+    inFlight ??= (locks ? locks.request(LOCK_NAME, refreshLocked) : refreshLocked()).finally(() => {
+      inFlight = null
+    })
+    return inFlight
+  }
+
+  /** Called once at start up. Never rejects: the outcome is the status. */
+  async function restore(): Promise<void> {
+    if (!readRefresh()) {
+      forget()
+      return
+    }
+    setStatus('restoring')
+    try {
+      await refresh()
+    } catch {
+      if (snapshot.status !== 'signedOut') setStatus('unreachable')
+    }
+  }
+
+  function onStorage(event: StorageEvent): void {
+    const cleared = (event.key === REFRESH_KEY || event.key === null) && event.newValue === null
+    if (cleared) forget()
+  }
+  window.addEventListener('storage', onStorage)
+
+  return {
+    getSnapshot: (): Snapshot => snapshot,
+    getAccessToken: (): string | null => accessToken,
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    signIn,
+    signOut,
+    refresh,
+    restore,
+    dispose(): void {
+      window.removeEventListener('storage', onStorage)
+      listeners.clear()
+    },
+  }
+}
+
+export type Session = ReturnType<typeof createSession>
+
+/** Point the API client at a session: it sends its token and refreshes through it. */
+export function connectApi(session: Session): void {
+  setTokenProvider(() => session.getAccessToken())
+  setRefreshHandler(() => session.refresh())
+  setSignOutHandler(() => session.signOut())
+}
