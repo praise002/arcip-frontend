@@ -28,7 +28,8 @@ Spec, approval, `implement` one slice, `verify` before committing. Style: the `r
 
 ```bash
 npm run dev          # http://localhost:5173
-npm run typecheck && npm run lint && npm test
-npm run e2e          # Playwright against MSW mocks
+npm run typecheck && npm run lint && npm run format:check && npm test
+npm run format       # Prettier (with the Tailwind class sorter)
+npm run e2e          # Playwright against route mocks
 npm run gen:api      # regenerate types from the backend OpenAPI
 ```

@@ -141,5 +141,5 @@ real-time push, mobile apps, dark mode (planned after F7), i18n.
 
 ## Open questions
 
-1. Production domain and backend URL (not deployed yet), needed only at F7.
+1. Production domain and backend URL (not deployed yet), needed only at F7. `vercel.json` holds a placeholder API origin (`https://api.arcip.example`) in its CSP `connect-src`; replace it before the first production deploy.
 2. Neutral theme is assumed; say so if you want a brand colour or logo.

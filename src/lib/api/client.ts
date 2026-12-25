@@ -43,7 +43,8 @@ export function setTokenProvider(provider: () => string | null): void {
 
 function baseUrl(): string {
   const result = parseEnv(import.meta.env)
-  if (!result.ok) throw new ApiError({ status: 0, errCode: 'bad_response', message: result.message })
+  if (!result.ok)
+    throw new ApiError({ status: 0, errCode: 'bad_response', message: result.message })
   return `${result.env.VITE_API_URL}/api/v1`
 }
 
@@ -69,11 +70,17 @@ function isAbort(error: unknown, signal?: AbortSignal): boolean {
 function stringRecord(value: unknown): Record<string, string> {
   if (!isRecord(value)) return {}
   return Object.fromEntries(
-    Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
   )
 }
 
-async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
+async function request<T>(
+  method: string,
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   const token = tokenProvider()
   if (token && !Object.keys(headers).some((name) => name.toLowerCase() === 'authorization')) {
@@ -110,7 +117,11 @@ async function request<T>(method: string, path: string, options: RequestOptions 
   }
 
   if (isRecord(body) && body.status === 'success' && response.ok) {
-    return { data: body.data as T, message: String(body.message ?? ''), meta: body.meta as PageMeta | undefined }
+    return {
+      data: body.data as T,
+      message: String(body.message ?? ''),
+      meta: body.meta as PageMeta | undefined,
+    }
   }
   if (isRecord(body) && body.status === 'failure') {
     throw new ApiError({

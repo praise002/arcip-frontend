@@ -8,7 +8,8 @@ const MESSAGES: Record<string, string> = {
   invalid_token: 'Your session has ended. Please sign in again.',
   access_token_required: 'Your session has ended. Please sign in again.',
   refresh_token_required: 'Your session has ended. Please sign in again.',
-  forbidden: "This account can't sign in right now. Contact support if you think this is a mistake.",
+  forbidden:
+    "This account can't sign in right now. Contact support if you think this is a mistake.",
   account_not_verified: 'Verify your email address before signing in.',
   invalid_email_or_password: 'Wrong email or password.',
   user_already_exists: 'An account with this email already exists.',

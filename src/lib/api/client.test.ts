@@ -90,7 +90,9 @@ describe('api client: success', () => {
 
 describe('api client: no content', () => {
   it('resolves a 204 with an empty body, as the backend answers a delete', async () => {
-    server.use(http.delete(apiUrl('/competitors/abc'), () => new HttpResponse(null, { status: 204 })))
+    server.use(
+      http.delete(apiUrl('/competitors/abc'), () => new HttpResponse(null, { status: 204 })),
+    )
 
     const result = await api.delete('/competitors/abc')
 
@@ -103,7 +105,11 @@ describe('api client: failure', () => {
     server.use(
       http.post(apiUrl('/auth/login'), () =>
         HttpResponse.json(
-          { status: 'failure', message: 'Wrong email or password', err_code: 'invalid_email_or_password' },
+          {
+            status: 'failure',
+            message: 'Wrong email or password',
+            err_code: 'invalid_email_or_password',
+          },
           { status: 401 },
         ),
       ),
@@ -149,7 +155,11 @@ describe('api client: failure', () => {
     server.use(
       http.get(
         apiUrl('/profile'),
-        () => new HttpResponse('<html>Bad gateway</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }),
+        () =>
+          new HttpResponse('<html>Bad gateway</html>', {
+            status: 502,
+            headers: { 'Content-Type': 'text/html' },
+          }),
       ),
     )
 

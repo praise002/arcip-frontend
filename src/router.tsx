@@ -10,7 +10,11 @@ export function appRoutes(extra: RouteObject[] = []): RouteObject[] {
     {
       element: <RouteBoundary />,
       errorElement: <RouteError />,
-      children: [{ index: true, element: <Home /> }, ...extra, { path: '*', element: <NotFound /> }],
+      children: [
+        { index: true, element: <Home /> },
+        ...extra,
+        { path: '*', element: <NotFound /> },
+      ],
     },
   ]
 }

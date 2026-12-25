@@ -1,43 +1,43 @@
 # Verification Report
 
-**Scope:** Slice F0.4 (app shell pages): R-SCF-10, AC-SCF-11, and the second half of AC-SCF-13, plus the uncommitted changes since F0.3.
+**Scope:** Slice F0.5 (lint rules, CI and deploy config), the last F0 slice. Uncommitted changes since `e7f043a`.
 **Date:** 2026-12-25
 **Blockers:** 0
 **Major:** 0
-**Minor:** 4
+**Minor:** 5
 **Verdict:** PASS
-**Not verified:** The pages were not seen in a real browser by a person (Playwright drove Chromium for the not-found page only). The `RouteError` "Try again" (a page reload) is not exercised. The error page for a failure in the providers in `main.tsx` does not exist.
+**Not verified:** the CI workflow has never run on GitHub (only `actionlint` and the same commands locally); the Playwright browser install step on a clean runner; the CSP and rewrite against a real Vercel deployment (checked only by parsing `vercel.json`).
 
 ## Findings
 
 | # | Severity | Location | Finding | Why it matters | Remediation |
 |---|---|---|---|---|---|
-| 1 | minor | `src/components/ErrorBoundary.tsx`, `src/main.tsx` | A crash outside the router (the providers) has no boundary, and nothing reports a caught error | In production a caught error is silent until Sentry is added | Report from `componentDidCatch` and add an outer fallback in F7 |
-| 2 | minor | `src/components/RouteError.tsx` | The retry is `window.location.reload()`; the loader test checks that the page renders, not that Try again reloads | The button on that path is unproven | Add a test with a spied `location.reload` when the layout gets real code |
-| 3 | minor | `src/App.tsx` | The browser router is created when the module loads, so tests of `App` share one history | A second `App` test could start on the first one's address | Create it inside `main.tsx` or a factory when more `App` tests exist |
-| 4 | minor | `src/routes/NotFound.tsx`, `src/components/ErrorPage.tsx` | Focus is not moved to the heading when a crash or not-found page replaces the content | Screen-reader users may not notice the change | Handle focus on route change in the F1 app shell |
-
-Known, not counted: ESLint, Prettier, CI, Vercel config and README (F0.5); the Home page is a placeholder until F1.2.
-
-Security pass: the error page never prints error text (a test throws "database password is hunter2" and checks it is not shown); no `dangerouslySetInnerHTML`, `localStorage` or `eval`. The only place an error's message is used is `errorMessage()`, which shows server text as React text. No secrets (scan clean). `npm audit`: 0 vulnerabilities. `gen:api --check` still passes. No new request code; tests reach no real service.
+| 1 | minor | `vercel.json` CSP `connect-src` | Holds the placeholder `https://api.arcip.example`. | A production build cannot call the API until it is replaced. | Replace at F7 when the backend URL exists. Recorded in README and plan open questions. |
+| 2 | minor | `vercel.json` CSP `style-src` | Allows `'unsafe-inline'` for styles. | Tailwind and the UI library set inline style attributes. Scripts stay strict. | Revisit if the UI library can run without inline styles. |
+| 3 | minor | `eslint.config.js` | The `fetch` ban matches `fetch(...)` and `window/globalThis/self.fetch(...)`. It does not catch an alias such as `const f = fetch`. | Someone could bypass the rule deliberately. | Accept: the rule stops accidents. Code review covers deliberate bypasses. |
+| 4 | minor | CI | `actionlint` is not a CI step. AC-SCF-14 was proven by a one-off local run. | A later workflow edit could break without notice. | Add an `actionlint` step when the workflow grows. |
+| 5 | minor | `package.json` | ESLint pinned to 9 because `eslint-plugin-jsx-a11y` does not support 10; TypeScript pinned to 5.9 (F10). | Two tools held back. | Revisit both pins together when the plugins catch up. |
 
 ## Requirement map
 
-| ID | Requirement | Test or check that proves it | Status |
+| ID | Requirement | Test that proves it | Status |
 |---|---|---|---|
-| R-SCF-10 | A global error boundary shows a recoverable error page; an unknown route shows a not-found page | `router.test.tsx`: crash replaced by the page with "Try again"; recovers when the cause is gone; stays on the page when it is not; clears when the person follows the link home; a loader failure shows it too | verified (findings 1, 2) |
-| AC-SCF-11 | A component that throws shows the error page with a "Try again" button; `/nope` shows the not-found page | the same tests, plus `/nope` and `/a/b/c` not-found tests with the link to `/` | verified |
-| AC-SCF-13 (second half) | Playwright sees the not-found page for an unknown path | `e2e/not-found.spec.ts` (also follows the link home) | verified |
-| Added | The error text is not shown | `router.test.tsx` "does not show the error text to the person" (two tests) | verified |
+| R-SCF-11 / AC-SCF-10 | Lint bans `dangerouslySetInnerHTML` and `fetch` outside `src/lib/api/`; Prettier with Tailwind plugin | `src/lint.test.ts` (8 tests, run ESLint on code that breaks each rule, plus allowed locations); `npm run format:check` | Verified |
+| R-SCF-12 | `vercel.json` rewrite and security headers | `src/deploy-config.test.ts` (rewrite matches routes, not files; CSP directives; other headers) | Verified (parsed, not deployed) |
+| R-SCF-13 | CI runs install, typecheck, lint, test, build, e2e | `src/deploy-config.test.ts` (triggers, each command, browser install before e2e) | Verified (not run on GitHub) |
+| AC-SCF-14 | Workflow passes `actionlint`, job list matches R-SCF-13 | `actionlint` exit 0; also caught 2 planted errors in a bad file | Verified |
+| R-SCF-14 | README covers setup, scripts, backend settings, API types | Read against the code: `BACKEND_CORS_ORIGINS`, `FRONTEND_CALLBACK_URL` exist in the backend `config.py` | Verified by reading |
+| AC-SCF-1 | All scripts exit 0 on a clean checkout after `npm ci` | Ran in a fresh copy without `.env`: all passed | Verified |
 
 ## Commands run
 
-```
-$ npm run typecheck                 -> exit 0
-$ npm run lint                      -> 0 errors, 1 warning (shadcn button)
-$ npx vitest run                    -> Test Files 10 passed (10), Tests 41 passed (41)
-$ npm run e2e                       -> 3 passed (7.6s)
-$ npm run build                     -> built in 1.38s
-$ npm audit                         -> found 0 vulnerabilities
-$ node scripts/gen-api.mjs --check  -> ok
-```
+- `npm run typecheck`: exit 0
+- `npm run lint`: exit 0, no warnings
+- `npm run format:check`: all files formatted
+- `npm test`: 12 files, 57 tests passed
+- `npm run build`: built in 3.21s
+- `npm run e2e`: 3 passed
+- `npm audit --omit=dev`: 0 vulnerabilities
+- `node scripts/gen-api.mjs --check`: exit 0
+- `actionlint .github/workflows/ci.yml`: exit 0
+- Security scan: no `dangerouslySetInnerHTML`, `localStorage`, `eval` in app code; the only `console` is in `scripts/gen-api.mjs` (exempt by rule); no secrets; `.env` is ignored.

@@ -15,7 +15,9 @@ export function renderWithProviders(ui: ReactElement, options?: Omit<RenderOptio
     user: userEvent.setup(),
     queryClient,
     ...render(ui, {
-      wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
       ...options,
     }),
   }

@@ -1,7 +1,7 @@
 ---
 name: verify
 description: Independently check whether ARCIP frontend work is really finished, for a slice, a spec, the uncommitted changes, or everything ticked so far. Maps each acceptance criterion to a real passing test, runs typecheck, lint and tests, does a front-end security and accessibility pass, and writes a severity-ranked report to docs/verification.md. Reports only; fixes nothing unless invoked with --fix. Use before committing, and when asked to verify, audit, or sign off.
-argument-hint: "[slice id | spec | changes | all] [--fix]"
+argument-hint: '[slice id | spec | changes | all] [--fix]'
 ---
 
 # verify: is it really done?
@@ -20,8 +20,8 @@ Default: ticked slices in `docs/checklist.md` plus uncommitted changes. State it
 
 Sources: `docs/specs/`, then `docs/FRONTEND_PLAN.md`, then the backend's schemas for contract questions. One row per acceptance criterion:
 
-| ID | Requirement | Test that proves it | Status |
-|---|---|---|---|
+| ID  | Requirement | Test that proves it | Status |
+| --- | ----------- | ------------------- | ------ |
 
 Flag any requirement with no test and any ticked item with no proof.
 
@@ -39,11 +39,11 @@ Read the diff for bugs. Then check: no `dangerouslySetInnerHTML` or unsanitised 
 
 ## 6. Severity
 
-| Severity | Meaning |
-|---|---|
+| Severity  | Meaning                                                                 |
+| --------- | ----------------------------------------------------------------------- |
 | `blocker` | Exposed secret, XSS or auth hole, or the app, build or tests do not run |
-| `major` | A real defect or missed acceptance criterion a user would hit |
-| `minor` | Style, naming, clarity |
+| `major`   | A real defect or missed acceptance criterion a user would hit           |
+| `minor`   | Style, naming, clarity                                                  |
 
 ## 7. Write `docs/verification.md`
 
@@ -54,11 +54,12 @@ Overwrite each run:
 
 **Scope:** <...>
 **Date:** <YYYY-MM-DD>
-**Blockers:** <n>  **Major:** <n>  **Minor:** <n>
+**Blockers:** <n> **Major:** <n> **Minor:** <n>
 **Verdict:** <PASS if blockers is 0, otherwise FAIL>
 **Not verified:** <none, or what and why>
 
 ## Findings
+
 | # | Severity | Location | Finding | Why it matters | Remediation |
 
 ## Requirement map

@@ -35,7 +35,9 @@ describe('errorMessage', () => {
 
   it('uses the specific text for a known code, whatever the server said', () => {
     expect(errorMessage(error('invalid_email_or_password', 'raw'))).toBe('Wrong email or password.')
-    expect(errorMessage(error('rate_limit_exceeded'))).toBe('Too many attempts. Try again in a minute.')
+    expect(errorMessage(error('rate_limit_exceeded'))).toBe(
+      'Too many attempts. Try again in a minute.',
+    )
   })
 
   it('falls back to the server message for an unknown code', () => {

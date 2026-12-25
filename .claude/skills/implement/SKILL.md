@@ -1,7 +1,7 @@
 ---
 name: implement
 description: Implement exactly one slice from docs/checklist.md for the ARCIP frontend, test-first - write the failing test from the slice's acceptance criterion, then the minimal code to pass it, prove it with real pasted command output, and tick the checklist. Refuses to write feature code for a spec that is not approved. Use when asked to implement, build, code, or continue a slice or spec ("build slice F1.2", "go", "what's next?").
-argument-hint: "[slice id, e.g. F1.2]"
+argument-hint: '[slice id, e.g. F1.2]'
 ---
 
 # implement: one slice, test first, proven
@@ -38,13 +38,13 @@ Enough to pass. No library the plan did not agree on. If the spec leaves somethi
 
 Paste output verbatim. Never tick on inspection.
 
-| Proof | Command |
-|---|---|
-| The slice's tests | `npx vitest run <paths>` or `npx playwright test <file>` |
-| Types | `npm run typecheck` |
-| Lint | `npm run lint` |
-| Nothing else broke | `npm test` |
-| UI slices | Start `npm run dev`, use the feature in a browser, and say what you saw. If you cannot, say so |
+| Proof              | Command                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| The slice's tests  | `npx vitest run <paths>` or `npx playwright test <file>`                                       |
+| Types              | `npm run typecheck`                                                                            |
+| Lint               | `npm run lint`                                                                                 |
+| Nothing else broke | `npm test`                                                                                     |
+| UI slices          | Start `npm run dev`, use the feature in a browser, and say what you saw. If you cannot, say so |
 
 Zero tests collected is a fail. A command that cannot run leaves the slice unticked, with the reason.
 
