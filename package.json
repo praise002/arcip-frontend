@@ -10,12 +10,14 @@
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "gen:api": "node scripts/gen-api.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.96.0",
@@ -38,8 +40,9 @@
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^29.1.1",
     "msw": "^3.0.13",
+    "openapi-typescript": "^7.13.0",
     "oxlint": "^1.98.0",
-    "typescript": "~7.1.2",
+    "typescript": "~5.9",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }

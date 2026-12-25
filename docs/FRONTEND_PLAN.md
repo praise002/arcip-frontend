@@ -18,6 +18,7 @@ admin user management), so this plan covers what the API serves today.
 | F7 | Tests | Vitest + Testing Library; Playwright against MSW mocks in CI | Backend needs Docker; frontend must not |
 | F8 | UI kit | shadcn/ui (works with Vite) on a neutral theme; no reference design | You have none; revisit after F2 |
 | F9 | Admin | Same app, separate area: `/admin/login`, own tokens, own refresh/logout, under a lazy-loaded route group | Admin is a separate table with its own `/admin/auth/*`; no profile flag needed |
+| F10 | TypeScript version | Pinned to **5.9**, not 7 | TypeScript 7 ships no JavaScript compiler API. `openapi-typescript` (F0.3) and `typescript-eslint` (F0.5) need it, so they fail on 7. Revisit when both support 7 |
 
 Backend changes needed: set `BACKEND_CORS_ORIGINS` to the frontend origins (`http://localhost:5173`
 now, the production domain later) and `FRONTEND_CALLBACK_URL` to `<frontend>/auth/callback`.

@@ -1,0 +1,136 @@
+import type { components } from '@/lib/api/schema'
+import { parseEnv } from '@/lib/env'
+
+export type PageMeta = components['schemas']['PageMeta']
+
+export type ApiResult<T> = { data: T; message: string; meta?: PageMeta }
+
+type Query = Record<string, string | number | boolean | null | undefined>
+
+export type RequestOptions = {
+  body?: unknown
+  query?: Query
+  headers?: Record<string, string>
+  signal?: AbortSignal
+}
+
+/** What every failed call throws. `status` is 0 when no response arrived. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly errCode: string
+  readonly fieldErrors: Record<string, string>
+
+  constructor(init: {
+    status: number
+    errCode: string
+    message: string
+    fieldErrors?: Record<string, string>
+  }) {
+    super(init.message)
+    this.name = 'ApiError'
+    this.status = init.status
+    this.errCode = init.errCode
+    this.fieldErrors = init.fieldErrors ?? {}
+  }
+}
+
+let tokenProvider: () => string | null = () => null
+
+/** The sign-in code registers how to read the access token; until then no header is sent. */
+export function setTokenProvider(provider: () => string | null): void {
+  tokenProvider = provider
+}
+
+function baseUrl(): string {
+  const result = parseEnv(import.meta.env)
+  if (!result.ok) throw new ApiError({ status: 0, errCode: 'bad_response', message: result.message })
+  return `${result.env.VITE_API_URL}/api/v1`
+}
+
+function buildUrl(path: string, query?: Query): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined && value !== null) params.set(key, String(value))
+  }
+  const search = params.toString()
+  return `${baseUrl()}${path}${search ? `?${search}` : ''}`
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Checked by name: `DOMException` differs between the browser, Node and jsdom. */
+function isAbort(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true
+  return isRecord(error) && error.name === 'AbortError'
+}
+
+function stringRecord(value: unknown): Record<string, string> {
+  if (!isRecord(value)) return {}
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+  )
+}
+
+async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
+  const token = tokenProvider()
+  if (token && !Object.keys(headers).some((name) => name.toLowerCase() === 'authorization')) {
+    headers.Authorization = `Bearer ${token}`
+  }
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+
+  let response: Response
+  try {
+    response = await fetch(buildUrl(path, options.query), {
+      method,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
+    })
+  } catch (error) {
+    if (isAbort(error, options.signal)) throw error
+    throw new ApiError({
+      status: 0,
+      errCode: 'network_error',
+      message: 'Could not reach the server',
+    })
+  }
+
+  // The backend answers a delete with 204 and no body.
+  if (response.status === 204) return { data: undefined as T, message: '' }
+
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch (error) {
+    if (isAbort(error, options.signal)) throw error
+    body = undefined
+  }
+
+  if (isRecord(body) && body.status === 'success' && response.ok) {
+    return { data: body.data as T, message: String(body.message ?? ''), meta: body.meta as PageMeta | undefined }
+  }
+  if (isRecord(body) && body.status === 'failure') {
+    throw new ApiError({
+      status: response.status,
+      errCode: typeof body.err_code === 'string' ? body.err_code : 'bad_response',
+      message: typeof body.message === 'string' ? body.message : '',
+      fieldErrors: stringRecord(body.errors),
+    })
+  }
+  throw new ApiError({
+    status: response.status,
+    errCode: 'bad_response',
+    message: 'The server sent an unexpected response',
+  })
+}
+
+export const api = {
+  get: <T>(path: string, options?: RequestOptions) => request<T>('GET', path, options),
+  post: <T>(path: string, options?: RequestOptions) => request<T>('POST', path, options),
+  put: <T>(path: string, options?: RequestOptions) => request<T>('PUT', path, options),
+  patch: <T>(path: string, options?: RequestOptions) => request<T>('PATCH', path, options),
+  delete: <T>(path: string, options?: RequestOptions) => request<T>('DELETE', path, options),
+}
