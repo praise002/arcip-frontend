@@ -2,16 +2,28 @@ import type { RouteObject } from 'react-router'
 import { RouteBoundary } from '@/components/RouteBoundary'
 import { RouteError } from '@/components/RouteError'
 import { Home } from '@/routes/Home'
+import { PublicOnly, RequireAuth } from '@/routes/guards'
+import { Login } from '@/routes/Login'
 import { NotFound } from '@/routes/NotFound'
 
-/** Every page of the app. `extra` is for tests that need a page of their own. */
-export function appRoutes(extra: RouteObject[] = []): RouteObject[] {
+/**
+ * Every page of the app. `extra` (no guard) and `protectedExtra` (behind sign-in) are for tests
+ * that need a page of their own.
+ */
+export function appRoutes(
+  extra: RouteObject[] = [],
+  protectedExtra: RouteObject[] = [],
+): RouteObject[] {
   return [
     {
       element: <RouteBoundary />,
       errorElement: <RouteError />,
       children: [
-        { index: true, element: <Home /> },
+        { element: <PublicOnly />, children: [{ path: 'login', element: <Login /> }] },
+        {
+          element: <RequireAuth />,
+          children: [{ index: true, element: <Home /> }, ...protectedExtra],
+        },
         ...extra,
         { path: '*', element: <NotFound /> },
       ],

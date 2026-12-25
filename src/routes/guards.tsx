@@ -1,0 +1,26 @@
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
+import { LoadingScreen } from '@/components/LoadingScreen'
+import { Unreachable } from '@/components/Unreachable'
+import { useSession } from '@/lib/auth/context'
+import { loginPath, safeNext } from '@/lib/auth/redirect'
+
+/** Pages that need a signed-in user. A signed-out visitor goes to /login and comes back. */
+export function RequireAuth() {
+  const { status, restore } = useSession()
+  const location = useLocation()
+
+  if (status === 'restoring') return <LoadingScreen />
+  if (status === 'unreachable') return <Unreachable onRetry={() => void restore()} />
+  if (status === 'signedOut') return <Navigate to={loginPath(location)} replace />
+  return <Outlet />
+}
+
+/** Sign-in, registration and the like. A signed-in user is sent on to where they were going. */
+export function PublicOnly() {
+  const { status } = useSession()
+  const [params] = useSearchParams()
+
+  if (status === 'restoring') return <LoadingScreen />
+  if (status === 'signedIn') return <Navigate to={safeNext(params.get('next'))} replace />
+  return <Outlet />
+}

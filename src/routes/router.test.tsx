@@ -1,9 +1,7 @@
 import { screen } from '@testing-library/react'
-import { createMemoryRouter, type RouteObject } from 'react-router'
-import { RouterProvider } from 'react-router/dom'
+import type { RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { appRoutes } from '@/router'
-import { renderWithProviders } from '@/test/render'
+import { renderRoutes, SIGNED_IN, testSession } from '@/test/renderRoutes'
 
 let broken = true
 
@@ -22,8 +20,7 @@ const failingLoader: RouteObject = {
 }
 
 function renderAt(path: string) {
-  const router = createMemoryRouter(appRoutes([bomb, failingLoader]), { initialEntries: [path] })
-  return renderWithProviders(<RouterProvider router={router} />)
+  return renderRoutes(path, { session: testSession(SIGNED_IN), extra: [bomb, failingLoader] })
 }
 
 afterEach(() => {
