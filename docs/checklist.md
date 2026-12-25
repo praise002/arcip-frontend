@@ -20,7 +20,7 @@ Slice fields: **Covers** (requirements), **Proves** (acceptance criteria), **Pro
 - [x] **F0.1 Scaffold and config.** Covers R-SCF-1, 2, 3. Proves AC-SCF-2. Proof: `npm run typecheck && npm run build`. Check yourself: `npm run dev` without `VITE_API_URL` shows the configuration error.
 - [x] **F0.2 Test tooling.** Covers R-SCF-4, 5. Proves AC-SCF-9 and the first half of AC-SCF-13 (the not-found test moves to F0.4, which builds that page). Proof: `npm test` and `npm run e2e`.
 - [x] **F0.3 API client, errors and query client.** Covers R-SCF-6, 7, 8, 9. Proves AC-SCF-3 to 8, 12. Proof: `npx vitest run src/lib/api`.
-- [ ] **F0.4 App shell pages.** Covers R-SCF-10. Proves AC-SCF-11. Proof: `npx vitest run src/routes`. Check yourself: throw in a component and visit `/nope`.
+- [x] **F0.4 App shell pages.** Covers R-SCF-10. Proves AC-SCF-11 and the second half of AC-SCF-13. Proof: `npx vitest run src/routes`. Check yourself: throw in a component and visit `/nope`.
 - [ ] **F0.5 Lint rules, CI and deploy config.** Covers R-SCF-11, 12, 13, 14. Proves AC-SCF-1, 10, 14. Proof: `npm run lint` on a file that breaks each rule, then the full set of scripts.
 
 ## F1 Sign-in and sessions
