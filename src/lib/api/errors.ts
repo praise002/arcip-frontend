@@ -25,6 +25,11 @@ const MESSAGES: Record<string, string> = {
 
 export const KNOWN_ERROR_CODES: readonly string[] = Object.keys(MESSAGES)
 
+/** Our wording for a known error code, if there is one. */
+export function messageForCode(code: string): string | undefined {
+  return MESSAGES[code]
+}
+
 /** Text for a person: our wording for a known code, else the server's, else a generic line. */
 export function errorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return GENERIC_ERROR

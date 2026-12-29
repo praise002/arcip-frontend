@@ -10,6 +10,8 @@ import { applyServerError, RATE_LIMIT_SECONDS } from '@/features/auth/formErrors
 import { clearPending, getPending } from '@/features/auth/pending'
 import { TextField } from '@/features/auth/TextField'
 import { useCooldown } from '@/features/auth/useCooldown'
+import { ApiError } from '@/lib/api/client'
+import { messageForCode } from '@/lib/api/errors'
 import { useSession } from '@/lib/auth/context'
 
 const RESEND_SECONDS = 120
@@ -78,6 +80,13 @@ function VerifyForm({ email, password, sentAt }: FormProps) {
   )
 
   function report(error: unknown, focus: 'code' | 'email') {
+    // The server only accepts codes from 100000 to 999999, so a code like 012345 is refused as a
+    // number (a 422 keyed `otp`) before it is ever compared. To the person it is a wrong code.
+    if (error instanceof ApiError && error.status === 422 && error.fieldErrors.otp) {
+      setError('code', { type: 'server', message: messageForCode('invalid_otp') })
+      setFocus('code')
+      return
+    }
     const outcome = applyServerError(error, form, ['email', 'password', 'code'])
     if (!outcome) return
     setFormError(outcome.message)

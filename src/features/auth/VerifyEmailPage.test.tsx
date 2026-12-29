@@ -114,6 +114,35 @@ describe('verifying (AC-AUT-11, 12)', () => {
     expect(localStorage.getItem(REFRESH_KEY)).toBeNull()
   })
 
+  it('shows the wrong-code message when the server rejects the number itself (422 on otp)', async () => {
+    // Codes are 100000 to 999999, so the server answers a code like 012345 with a 422 keyed
+    // `otp` and its own validation text, not with `invalid_otp`.
+    server.use(
+      http.post(apiUrl('/auth/verify-email'), () =>
+        HttpResponse.json(
+          {
+            status: 'failure',
+            message: 'Validation error',
+            err_code: 'validation_error',
+            errors: { otp: 'Input should be greater than or equal to 100000' },
+          },
+          { status: 422 },
+        ),
+      ),
+    )
+    const { user } = renderVerify()
+
+    await user.type(code(), '012345')
+    await user.click(verify())
+
+    expect(await screen.findByText('That code is wrong or has expired.')).toBeInTheDocument()
+    expect(screen.queryByText(/some fields need attention/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/greater than or equal/i)).not.toBeInTheDocument()
+    expect(code()).toHaveFocus()
+    expect(code()).toHaveAccessibleDescription('That code is wrong or has expired.')
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument()
+  })
+
   it('AC-AUT-12: after a reload it asks for the password as well as the code', async () => {
     let sent: unknown
     verifySucceeds((body) => (sent = body))
