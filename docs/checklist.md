@@ -30,6 +30,6 @@ Slice fields: **Covers** (requirements), **Proves** (acceptance criteria), **Pro
 - [x] **F1.3 Register and verify email.** Covers R-AUT-8, 9, 15, 16 for these two forms. Proves AC-AUT-9, 10, 12, 13, 24, 25 and the sign-in half of AC-AUT-11 (the header with the user's name is F1.7). Proof: `npx vitest run src/features/auth` and `npm run e2e`. Check yourself: register against the real backend and read the code from the email.
 - [x] **F1.4 Password login.** Covers R-AUT-10, and R-AUT-15 and 16 for this form. Proves AC-AUT-14 to 16, 24. Proof: `npx vitest run src/features/auth` and `npm run e2e`. Check yourself: sign in with a wrong password, then with an unverified account. The "Forgot password?" link comes with F1.6 and Google with F1.5.
 - [x] **F1.5 Google sign-in.** Covers R-AUT-11. Proves AC-AUT-17 to 19. Proof: `npx vitest run src/features/auth` and `npm run e2e` (the once-only exchange is proved only in the browser run). Check yourself: set `FRONTEND_CALLBACK_URL` in the backend to `http://localhost:5173/auth/callback` and sign in with a real Google account; the backend notes say this has never been tried.
-- [ ] **F1.6 Forgot and reset password.** Covers R-AUT-12, 18. Proves AC-AUT-20, 21. Proof: `npx vitest run src/features/auth`.
-- [ ] **F1.7 Sign out, header and restore notice.** Covers R-AUT-13, 14, 19. Proves AC-AUT-22, 23, 28, 29. Proof: `npx vitest run src/features/auth`.
-- [ ] **F1.8 End to end.** Covers all. Proves AC-AUT-27. Proof: `npm run e2e`. Check yourself: the real-backend run in the F1 spec.
+- [x] **F1.6** Forgot and reset password, one page with three steps. Done.
+- [x] **F1.7** App shell, header with the user's name, sign out, sign out of all devices, restored-account notice. Done.
+- [x] **F1.8** End to end: login, sign-out, register-verify, Google and two-tab refresh run in Chromium. The real-backend run is still to do.

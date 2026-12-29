@@ -52,4 +52,16 @@ test('a wrong password shows one message, then the right one signs in', async ({
   expect(attempts).toBe(2)
   expect(await page.evaluate(() => localStorage.getItem('arcip.refresh'))).toBe('refresh-1')
   expect(page.url()).not.toContain('Sunrise')
+
+  // The header shows the name, and signing out returns to a clean /login.
+  await page.route(`${API_URL}/api/v1/auth/logout`, (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: CORS })
+      : reply(route, 200, { status: 'success', message: 'ok', data: null }),
+  )
+  await page.getByRole('button', { name: 'Ada Lovelace' }).click()
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+  await expect(page).toHaveURL('/login')
+  expect(await page.evaluate(() => localStorage.getItem('arcip.refresh'))).toBeNull()
 })

@@ -34,7 +34,7 @@ export function CallbackPage() {
     started.current = true
     exchangeLoginCode(initial.code).then(
       (tokens) => {
-        signIn({ access: tokens.access, refresh: tokens.refresh })
+        signIn(tokens)
         void navigate(takeReturnPath(), { replace: true })
       },
       (error: unknown) => setFailure(errorMessage(error)),

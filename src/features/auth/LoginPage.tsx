@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { login, resendCode } from '@/features/auth/api'
@@ -27,6 +27,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const { signIn } = useSession()
   const next = useSearchParams()[0].get('next')
+  const notice = (useLocation().state as { notice?: string } | null)?.notice
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
@@ -56,7 +57,7 @@ export function LoginPage() {
     setUnverified(false)
     try {
       const tokens = await login({ email: values.email.toLowerCase(), password: values.password })
-      signIn({ access: tokens.access, refresh: tokens.refresh })
+      signIn(tokens)
     } catch (error) {
       fail(error)
     }
@@ -97,6 +98,11 @@ export function LoginPage() {
       }
     >
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
+        {notice ? (
+          <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">
+            {notice}
+          </p>
+        ) : null}
         {formError ? (
           <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
             {formError}
@@ -131,6 +137,11 @@ export function LoginPage() {
         <Button type="submit" disabled={isSubmitting || lock.remaining > 0}>
           Sign in
         </Button>
+        <p className="text-center text-sm">
+          <Link to="/forgot-password" className="underline">
+            Forgot password?
+          </Link>
+        </p>
       </form>
       <GoogleLink next={next} />
     </AuthLayout>

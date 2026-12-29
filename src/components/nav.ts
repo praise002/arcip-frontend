@@ -1,0 +1,4 @@
+export type NavItem = { to: string; label: string; end?: boolean }
+
+/** The main navigation. Each milestone adds its pages here. */
+export const NAV: NavItem[] = [{ to: '/', label: 'Dashboard', end: true }]

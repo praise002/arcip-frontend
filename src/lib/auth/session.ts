@@ -19,8 +19,15 @@ export type SessionStatus =
   /** The stored token could not be checked because the server could not be reached. */
   | 'unreachable'
 
-export type Snapshot = { readonly status: SessionStatus }
+export type Snapshot = {
+  readonly status: SessionStatus
+  /** True when the last sign-in ended a pending account deletion. Memory only, shown once. */
+  readonly restored: boolean
+  /** True when the person chose to sign out, so signing back in need not return them here. */
+  readonly explicit: boolean
+}
 export type Tokens = { access: string; refresh: string }
+export type SignInTokens = Tokens & { restored?: boolean | undefined }
 
 /** The part of the browser's Web Locks API that the session needs. */
 export type Locks = { request<T>(name: string, callback: () => Promise<T>): Promise<T> }
@@ -77,14 +84,28 @@ export type SessionDeps = { locks?: Locks | undefined }
  */
 export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
   let accessToken: string | null = null
-  let snapshot: Snapshot = { status: readRefresh() ? 'restoring' : 'signedOut' }
+  let snapshot: Snapshot = {
+    status: readRefresh() ? 'restoring' : 'signedOut',
+    restored: false,
+    explicit: false,
+  }
   let inFlight: Promise<string> | null = null
   const listeners = new Set<() => void>()
 
-  function setStatus(status: SessionStatus): void {
-    if (snapshot.status === status) return
-    snapshot = { status }
+  function update(next: Partial<Snapshot>): void {
+    const merged = { ...snapshot, ...next }
+    if (
+      merged.status === snapshot.status &&
+      merged.restored === snapshot.restored &&
+      merged.explicit === snapshot.explicit
+    )
+      return
+    snapshot = merged
     for (const listener of listeners) listener()
+  }
+
+  function setStatus(status: SessionStatus): void {
+    update({ status })
   }
 
   function store(tokens: Tokens): void {
@@ -98,13 +119,47 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
     setStatus('signedOut')
   }
 
-  function signIn(tokens: Tokens): void {
-    store(tokens)
+  /** A sign-in the person just did (not a refresh): `restored` is told once, then forgotten. */
+  function signIn(tokens: SignInTokens): void {
+    accessToken = tokens.access
+    writeRefresh(tokens.refresh)
+    update({ status: 'signedIn', restored: tokens.restored === true, explicit: false })
   }
 
-  function signOut(): void {
+  function signOut(options: { explicit?: boolean } = {}): void {
     removeRefresh()
-    forget()
+    accessToken = null
+    update({ status: 'signedOut', restored: false, explicit: options.explicit === true })
+  }
+
+  /** Ends this session on the server, then here, even if the server cannot be reached. */
+  async function logout(): Promise<void> {
+    const stored = readRefresh()
+    try {
+      if (stored) {
+        await api.post('/auth/logout', {
+          headers: { Authorization: `Bearer ${stored}` },
+          noRefresh: true,
+        })
+      }
+    } catch {
+      // Signing out here must not depend on the server answering.
+    }
+    signOut({ explicit: true })
+  }
+
+  /** Ends every session of this account, then this one. */
+  async function logoutAll(): Promise<void> {
+    try {
+      await api.post('/auth/logout/all')
+    } catch {
+      // As above.
+    }
+    signOut({ explicit: true })
+  }
+
+  function dismissRestored(): void {
+    update({ restored: false })
   }
 
   async function refreshLocked(): Promise<string> {
@@ -160,6 +215,9 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
     },
     signIn,
     signOut,
+    logout,
+    logoutAll,
+    dismissRestored,
     refresh,
     restore,
     dispose(): void {

@@ -2,7 +2,8 @@ import { act } from '@testing-library/react'
 import { createMemoryRouter, type InitialEntry, type RouteObject } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach } from 'vitest'
-import { createSession, REFRESH_KEY, type Session } from '@/lib/auth/session'
+import { setRefreshHandler, setSignOutHandler, setTokenProvider } from '@/lib/api/client'
+import { connectApi, createSession, REFRESH_KEY, type Session } from '@/lib/auth/session'
 import { SessionProvider } from '@/lib/auth/SessionProvider'
 import { appRoutes } from '@/router'
 import { renderWithProviders } from '@/test/render'
@@ -10,6 +11,9 @@ import { renderWithProviders } from '@/test/render'
 const created: Session[] = []
 afterEach(() => {
   for (const session of created.splice(0)) session.dispose()
+  setTokenProvider(() => null)
+  setRefreshHandler(null)
+  setSignOutHandler(null)
 })
 
 /** A session for one test. Nothing stored means signed out; pass tokens to start signed in. */
@@ -43,6 +47,7 @@ type Options = {
 /** Renders the whole route table at `path` with the given session. */
 export function renderRoutes(path: string | InitialEntry, options: Options = {}) {
   const session = options.session ?? testSession()
+  connectApi(session)
   const router = createMemoryRouter(appRoutes(options.extra, options.protectedExtra), {
     initialEntries: [path],
   })

@@ -1,9 +1,11 @@
 import type { RouteObject } from 'react-router'
+import { AppShell } from '@/components/AppShell'
 import { RouteBoundary } from '@/components/RouteBoundary'
 import { RouteError } from '@/components/RouteError'
 import { Home } from '@/routes/Home'
 import { PublicOnly, RequireAuth } from '@/routes/guards'
 import { CallbackPage } from '@/features/auth/CallbackPage'
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
@@ -27,12 +29,18 @@ export function appRoutes(
           children: [
             { path: 'login', element: <LoginPage /> },
             { path: 'register', element: <RegisterPage /> },
+            { path: 'forgot-password', element: <ForgotPasswordPage /> },
             { path: 'verify-email', element: <VerifyEmailPage /> },
           ],
         },
         {
           element: <RequireAuth />,
-          children: [{ index: true, element: <Home /> }, ...protectedExtra],
+          children: [
+            {
+              element: <AppShell />,
+              children: [{ index: true, element: <Home /> }, ...protectedExtra],
+            },
+          ],
         },
         // Outside PublicOnly: signing in here must not redirect before the saved path is used.
         { path: 'auth/callback', element: <CallbackPage /> },

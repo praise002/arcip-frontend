@@ -105,7 +105,7 @@ function VerifyForm({ email, password, sentAt }: FormProps) {
         password: password ?? values.password,
       })
       clearPending()
-      signIn({ access: tokens.access, refresh: tokens.refresh })
+      signIn(tokens)
     } catch (error) {
       report(error, 'code')
     }
