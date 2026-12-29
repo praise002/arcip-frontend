@@ -3,6 +3,7 @@ import { RouteBoundary } from '@/components/RouteBoundary'
 import { RouteError } from '@/components/RouteError'
 import { Home } from '@/routes/Home'
 import { PublicOnly, RequireAuth } from '@/routes/guards'
+import { CallbackPage } from '@/features/auth/CallbackPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
@@ -33,6 +34,8 @@ export function appRoutes(
           element: <RequireAuth />,
           children: [{ index: true, element: <Home /> }, ...protectedExtra],
         },
+        // Outside PublicOnly: signing in here must not redirect before the saved path is used.
+        { path: 'auth/callback', element: <CallbackPage /> },
         ...extra,
         { path: '*', element: <NotFound /> },
       ],

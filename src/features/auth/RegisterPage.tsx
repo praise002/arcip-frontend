@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { register as registerAccount } from '@/features/auth/api'
 import { AuthLayout } from '@/features/auth/AuthLayout'
+import { GoogleLink } from '@/features/auth/GoogleLink'
 import { applyServerError, RATE_LIMIT_SECONDS } from '@/features/auth/formErrors'
 import { verifyEmailState } from '@/features/auth/navigation'
 import { setPending } from '@/features/auth/pending'
@@ -158,6 +159,7 @@ export function RegisterPage() {
           Create account
         </Button>
       </form>
+      <GoogleLink next={null} />
     </AuthLayout>
   )
 }

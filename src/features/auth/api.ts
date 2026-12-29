@@ -22,6 +22,11 @@ export async function login(body: LoginBody): Promise<SignInData> {
   return result.data
 }
 
+export async function exchangeLoginCode(code: string): Promise<SignInData> {
+  const result = await api.post<SignInData>('/auth/token/exchange', { body: { code } })
+  return result.data
+}
+
 export async function resendCode(email: string): Promise<void> {
   await api.post('/auth/resend-otp', { body: { email } })
 }

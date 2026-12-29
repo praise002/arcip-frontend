@@ -272,3 +272,41 @@ describe('rate limit (R-AUT-15, AC-AUT-24)', () => {
     await waitFor(() => expect(submit()).toBeEnabled())
   })
 })
+
+describe('Continue with Google (R-AUT-11, AC-AUT-17)', () => {
+  // jsdom cannot navigate; stop the click so the test only sees where the link points.
+  const stopNavigation = (event: MouseEvent) => event.preventDefault()
+  beforeEach(() => {
+    sessionStorage.clear()
+    document.addEventListener('click', stopNavigation)
+  })
+  afterEach(() => document.removeEventListener('click', stopNavigation))
+
+  it('links to the backend Google URL', () => {
+    renderRoutes('/login')
+    expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute(
+      'href',
+      'http://api.test/api/v1/auth/google',
+    )
+  })
+
+  it('remembers where the person was going before leaving for Google', async () => {
+    const { user } = renderRoutes('/login?next=%2Freports%2F7')
+    await user.click(screen.getByRole('link', { name: 'Continue with Google' }))
+    expect(sessionStorage.getItem('arcip.next')).toBe('/reports/7')
+  })
+
+  it('does not remember an address on another site', async () => {
+    const { user } = renderRoutes('/login?next=https%3A%2F%2Fevil.example')
+    await user.click(screen.getByRole('link', { name: 'Continue with Google' }))
+    expect(sessionStorage.getItem('arcip.next')).toBeNull()
+  })
+
+  it('is also offered on the registration page', () => {
+    renderRoutes('/register')
+    expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute(
+      'href',
+      'http://api.test/api/v1/auth/google',
+    )
+  })
+})

@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { login, resendCode } from '@/features/auth/api'
 import { AuthLayout } from '@/features/auth/AuthLayout'
+import { GoogleLink } from '@/features/auth/GoogleLink'
 import { applyServerError, RATE_LIMIT_SECONDS } from '@/features/auth/formErrors'
 import { verifyEmailState } from '@/features/auth/navigation'
 import { setPending } from '@/features/auth/pending'
@@ -25,6 +26,7 @@ const FIELDS = ['email', 'password'] as const
 export function LoginPage() {
   const navigate = useNavigate()
   const { signIn } = useSession()
+  const next = useSearchParams()[0].get('next')
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
@@ -130,6 +132,7 @@ export function LoginPage() {
           Sign in
         </Button>
       </form>
+      <GoogleLink next={next} />
     </AuthLayout>
   )
 }

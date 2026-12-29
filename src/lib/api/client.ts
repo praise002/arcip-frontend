@@ -70,6 +70,11 @@ function baseUrl(): string {
   return `${result.env.VITE_API_URL}/api/v1`
 }
 
+/** Full URL of a backend route, for the few things the browser must visit rather than fetch. */
+export function backendUrl(path: string): string {
+  return `${baseUrl()}${path}`
+}
+
 function buildUrl(path: string, query?: Query): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query ?? {})) {
