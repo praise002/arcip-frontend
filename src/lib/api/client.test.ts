@@ -191,3 +191,33 @@ describe('api client: failure', () => {
     expect(error).toMatchObject({ name: 'AbortError' })
   })
 })
+
+describe('api client: field messages', () => {
+  it('drops the validation library prefix from a field message', async () => {
+    server.use(
+      http.post(apiUrl('/auth/register'), () =>
+        HttpResponse.json(
+          {
+            status: 'failure',
+            message: 'Validation error',
+            err_code: 'validation_error',
+            errors: {
+              password: 'Value error, Password is too easy to guess. Choose a stronger one',
+              first_name: 'String should have at least 1 character',
+            },
+          },
+          { status: 422 },
+        ),
+      ),
+    )
+
+    const error = await caught(api.post('/auth/register', { body: {} }))
+
+    expect(error).toMatchObject({
+      fieldErrors: {
+        password: 'Password is too easy to guess. Choose a stronger one',
+        first_name: 'String should have at least 1 character',
+      },
+    })
+  })
+})

@@ -3,6 +3,8 @@ import { RouteBoundary } from '@/components/RouteBoundary'
 import { RouteError } from '@/components/RouteError'
 import { Home } from '@/routes/Home'
 import { PublicOnly, RequireAuth } from '@/routes/guards'
+import { RegisterPage } from '@/features/auth/RegisterPage'
+import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
 import { Login } from '@/routes/Login'
 import { NotFound } from '@/routes/NotFound'
 
@@ -19,7 +21,14 @@ export function appRoutes(
       element: <RouteBoundary />,
       errorElement: <RouteError />,
       children: [
-        { element: <PublicOnly />, children: [{ path: 'login', element: <Login /> }] },
+        {
+          element: <PublicOnly />,
+          children: [
+            { path: 'login', element: <Login /> },
+            { path: 'register', element: <RegisterPage /> },
+            { path: 'verify-email', element: <VerifyEmailPage /> },
+          ],
+        },
         {
           element: <RequireAuth />,
           children: [{ index: true, element: <Home /> }, ...protectedExtra],

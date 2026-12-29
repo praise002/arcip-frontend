@@ -89,12 +89,15 @@ function isAbort(error: unknown, signal?: AbortSignal): boolean {
   return isRecord(error) && error.name === 'AbortError'
 }
 
+/** The backend builds field messages from pydantic, which prefixes some with this. */
+const VALIDATION_PREFIX = /^Value error,\s*/
+
 function stringRecord(value: unknown): Record<string, string> {
   if (!isRecord(value)) return {}
   return Object.fromEntries(
-    Object.entries(value).filter(
-      (entry): entry is [string, string] => typeof entry[1] === 'string',
-    ),
+    Object.entries(value)
+      .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+      .map(([field, message]) => [field, message.replace(VALIDATION_PREFIX, '')]),
   )
 }
 

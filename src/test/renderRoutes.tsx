@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react'
-import { createMemoryRouter, type RouteObject } from 'react-router'
+import { createMemoryRouter, type InitialEntry, type RouteObject } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach } from 'vitest'
 import { createSession, REFRESH_KEY, type Session } from '@/lib/auth/session'
@@ -41,7 +41,7 @@ type Options = {
 }
 
 /** Renders the whole route table at `path` with the given session. */
-export function renderRoutes(path: string, options: Options = {}) {
+export function renderRoutes(path: string | InitialEntry, options: Options = {}) {
   const session = options.session ?? testSession()
   const router = createMemoryRouter(appRoutes(options.extra, options.protectedExtra), {
     initialEntries: [path],
