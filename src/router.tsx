@@ -63,6 +63,13 @@ export function appRoutes(
             },
           ],
         },
+        // The admin area is its own app with its own session, loaded only when it is opened.
+        {
+          path: 'admin/*',
+          lazy: async () => ({
+            Component: (await import('@/features/admin/AdminApp')).AdminApp,
+          }),
+        },
         // Outside PublicOnly: signing in here must not redirect before the saved path is used.
         { path: 'auth/callback', element: <CallbackPage /> },
         ...extra,

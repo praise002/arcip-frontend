@@ -55,3 +55,10 @@ Slice fields: **Covers** (requirements), **Proves** (acceptance criteria), **Pro
 - [x] Settings: profile; schedule (on/off, weekly or daily, day, time, time zone, alerts, research every competitor now); change password (keeps this session on the new tokens); data export as JSON; account deletion with the restore notice carried to the sign-in page by the session.
 - [x] The session now carries a sign-out notice, so the guard's own redirect to /login does not drop it.
 
+## F6 Admin (done in one batch, 2026-12-29)
+
+- [x] A second, separate session for the admin: its own storage key, refresh route and lock. The API client picks the session by route (`/admin/...`), so an admin and a user can be signed in at once without mixing tokens. Proved by a test that fails if the routing is removed, and in Chromium.
+- [x] The admin area is a lazy chunk (18 kB) with its own provider, guards, sign-in and header.
+- [x] Users: list with search and status filter; detail with change plan, disable and delete (each needs a reason), enable, cancel deletion, reset runs, sign out everywhere, send password reset.
+- [x] Research logs with filters, review queue and report view (markdown, same safety as the app), costs by month and by user, audit logs for admin and user actions.
+

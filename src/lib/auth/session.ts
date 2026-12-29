@@ -8,7 +8,35 @@ import {
 
 /** The only place the refresh token is stored. Nothing else reads or writes it. */
 export const REFRESH_KEY = 'arcip.refresh'
-const LOCK_NAME = 'arcip-refresh'
+
+/** Where a session keeps its refresh token and which routes it uses. */
+export type SessionConfig = {
+  kind: 'user' | 'admin'
+  storageKey: string
+  lockName: string
+  refreshPath: string
+  logoutPath: string
+  logoutAllPath: string
+}
+
+export const USER_SESSION: SessionConfig = {
+  kind: 'user',
+  storageKey: REFRESH_KEY,
+  lockName: 'arcip-refresh',
+  refreshPath: '/auth/token/refresh',
+  logoutPath: '/auth/logout',
+  logoutAllPath: '/auth/logout/all',
+}
+
+/** The admin is a different account in a different table: its own tokens, refresh and routes. */
+export const ADMIN_SESSION: SessionConfig = {
+  kind: 'admin',
+  storageKey: 'arcip.admin.refresh',
+  lockName: 'arcip-admin-refresh',
+  refreshPath: '/admin/auth/refresh',
+  logoutPath: '/admin/auth/logout',
+  logoutAllPath: '/admin/auth/logout-all',
+}
 
 export type SessionStatus =
   /** No session. Public pages only. */
@@ -43,40 +71,7 @@ function browserLocks(): Locks | undefined {
   }
 }
 
-function readRefresh(): string | null {
-  try {
-    return localStorage.getItem(REFRESH_KEY)
-  } catch {
-    return null
-  }
-}
-
-function writeRefresh(token: string): void {
-  try {
-    localStorage.setItem(REFRESH_KEY, token)
-  } catch {
-    // Storage is blocked: the session lasts until the page closes.
-  }
-}
-
-function removeRefresh(): void {
-  try {
-    localStorage.removeItem(REFRESH_KEY)
-  } catch {
-    // Nothing stored, nothing to remove.
-  }
-}
-
-function requestRefresh(refreshToken: string): Promise<Tokens> {
-  return api
-    .post<Tokens>('/auth/token/refresh', {
-      headers: { Authorization: `Bearer ${refreshToken}` },
-      noRefresh: true,
-    })
-    .then((result) => result.data)
-}
-
-export type SessionDeps = { locks?: Locks | undefined }
+export type SessionDeps = { locks?: Locks | undefined; config?: SessionConfig }
 
 /**
  * The user's session: the access token lives in memory, the refresh token in `localStorage`.
@@ -84,7 +79,42 @@ export type SessionDeps = { locks?: Locks | undefined }
  * tabs with a Web Lock; inside the lock the stored token is read fresh, so a token another
  * tab already rotated is the one used.
  */
-export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
+export function createSession({ locks = browserLocks(), config = USER_SESSION }: SessionDeps = {}) {
+  const key = config.storageKey
+
+  function readRefresh(): string | null {
+    try {
+      return localStorage.getItem(key)
+    } catch {
+      return null
+    }
+  }
+
+  function writeRefresh(token: string): void {
+    try {
+      localStorage.setItem(key, token)
+    } catch {
+      // Storage is blocked: the session lasts until the page closes.
+    }
+  }
+
+  function removeRefresh(): void {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      // Nothing stored, nothing to remove.
+    }
+  }
+
+  function requestRefresh(refreshToken: string): Promise<Tokens> {
+    return api
+      .post<Tokens>(config.refreshPath, {
+        headers: { Authorization: `Bearer ${refreshToken}` },
+        noRefresh: true,
+      })
+      .then((result) => result.data)
+  }
+
   let accessToken: string | null = null
   let snapshot: Snapshot = {
     status: readRefresh() ? 'restoring' : 'signedOut',
@@ -151,7 +181,7 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
     const stored = readRefresh()
     try {
       if (stored) {
-        await api.post('/auth/logout', {
+        await api.post(config.logoutPath, {
           headers: { Authorization: `Bearer ${stored}` },
           noRefresh: true,
         })
@@ -165,7 +195,7 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
   /** Ends every session of this account, then this one. */
   async function logoutAll(): Promise<void> {
     try {
-      await api.post('/auth/logout/all')
+      await api.post(config.logoutAllPath)
     } catch {
       // As above.
     }
@@ -194,9 +224,11 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
   }
 
   function refresh(): Promise<string> {
-    inFlight ??= (locks ? locks.request(LOCK_NAME, refreshLocked) : refreshLocked()).finally(() => {
-      inFlight = null
-    })
+    inFlight ??= (locks ? locks.request(config.lockName, refreshLocked) : refreshLocked()).finally(
+      () => {
+        inFlight = null
+      },
+    )
     return inFlight
   }
 
@@ -215,7 +247,7 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
   }
 
   function onStorage(event: StorageEvent): void {
-    const cleared = (event.key === REFRESH_KEY || event.key === null) && event.newValue === null
+    const cleared = (event.key === key || event.key === null) && event.newValue === null
     if (cleared) forget()
   }
   window.addEventListener('storage', onStorage)
@@ -244,8 +276,8 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
 export type Session = ReturnType<typeof createSession>
 
 /** Point the API client at a session: it sends its token and refreshes through it. */
-export function connectApi(session: Session): void {
-  setTokenProvider(() => session.getAccessToken())
-  setRefreshHandler(() => session.refresh())
-  setSignOutHandler(() => session.signOut())
+export function connectApi(session: Session, kind: 'user' | 'admin' = 'user'): void {
+  setTokenProvider(() => session.getAccessToken(), kind)
+  setRefreshHandler(() => session.refresh(), kind)
+  setSignOutHandler(() => session.signOut(), kind)
 }

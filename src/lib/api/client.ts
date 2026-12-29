@@ -36,24 +36,39 @@ export class ApiError extends Error {
   }
 }
 
-let tokenProvider: () => string | null = () => null
+/** The app has two separate sessions: the person's, and the admin's (`/admin/...` routes). */
+export type SessionKind = 'user' | 'admin'
 
-/** The sign-in code registers how to read the access token; until then no header is sent. */
-export function setTokenProvider(provider: () => string | null): void {
-  tokenProvider = provider
+function kindOf(path: string): SessionKind {
+  return path.startsWith('/admin') ? 'admin' : 'user'
 }
 
-let refreshHandler: (() => Promise<unknown>) | null = null
-let signOutHandler: (() => void) | null = null
+const tokenProviders: Record<SessionKind, () => string | null> = {
+  user: () => null,
+  admin: () => null,
+}
+const refreshHandlers: Record<SessionKind, (() => Promise<unknown>) | null> = {
+  user: null,
+  admin: null,
+}
+const signOutHandlers: Record<SessionKind, (() => void) | null> = { user: null, admin: null }
+
+/** The session registers how to read its access token; until then no header is sent. */
+export function setTokenProvider(provider: () => string | null, kind: SessionKind = 'user'): void {
+  tokenProviders[kind] = provider
+}
 
 /** The session registers how to refresh; a request that fails with an expired token replays once. */
-export function setRefreshHandler(handler: (() => Promise<unknown>) | null): void {
-  refreshHandler = handler
+export function setRefreshHandler(
+  handler: (() => Promise<unknown>) | null,
+  kind: SessionKind = 'user',
+): void {
+  refreshHandlers[kind] = handler
 }
 
 /** Called when a replayed request is still refused: the session is no good. */
-export function setSignOutHandler(handler: (() => void) | null): void {
-  signOutHandler = handler
+export function setSignOutHandler(handler: (() => void) | null, kind: SessionKind = 'user'): void {
+  signOutHandlers[kind] = handler
 }
 
 /** 401 codes that mean the access token, not the caller's input, was the problem. */
@@ -114,15 +129,15 @@ async function request<T>(
   try {
     return await send<T>(method, path, options)
   } catch (error) {
-    if (options.noRefresh || !refreshHandler || !isTokenError(error)) throw error
+    if (options.noRefresh || !refreshHandlers[kindOf(path)] || !isTokenError(error)) throw error
   }
   // The access token was refused: refresh once (shared with any other request that failed
   // the same way), then replay once. A second refusal means the session is no good.
-  await refreshHandler()
+  await refreshHandlers[kindOf(path)]?.()
   try {
     return await send<T>(method, path, options)
   } catch (error) {
-    if (isTokenError(error)) signOutHandler?.()
+    if (isTokenError(error)) signOutHandlers[kindOf(path)]?.()
     throw error
   }
 }
@@ -133,7 +148,7 @@ async function send<T>(
   options: RequestOptions,
 ): Promise<ApiResult<T>> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
-  const token = tokenProvider()
+  const token = tokenProviders[kindOf(path)]()
   if (token && !Object.keys(headers).some((name) => name.toLowerCase() === 'authorization')) {
     headers.Authorization = `Bearer ${token}`
   }

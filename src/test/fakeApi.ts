@@ -298,3 +298,156 @@ export function fakeSettings(initial: Json = schedule()) {
   )
   return state
 }
+
+export const adminUser = (over: Json = {}) => ({
+  id: 'u1',
+  email: 'grace@example.com',
+  first_name: 'Grace',
+  last_name: 'Hopper',
+  plan: 'free',
+  status: 'active',
+  is_email_verified: true,
+  admin_reason: null,
+  created_at: '2026-01-01T00:00:00Z',
+  disabled_at: null,
+  deletion_requested_at: null,
+  erase_after: null,
+  ...over,
+})
+
+export const adminUserDetail = (over: Json = {}) => ({
+  ...adminUser(),
+  company: null,
+  competitors: 2,
+  jobs: 7,
+  reports: 5,
+  model_cost_usd: 1.2345,
+  schedule_status: 'active',
+  sign_in_methods: ['password'],
+  updated_at: '2026-01-02T00:00:00Z',
+  ...over,
+})
+
+/** An in-memory admin backend. `seen` records who each request said they were. */
+export function fakeAdmin(
+  initial: { users?: Json[]; logs?: Json[]; review?: Json[]; audit?: Json[] } = {},
+) {
+  const users: Store<Json> = { items: initial.users ?? [] }
+  const seen: { path: string; auth: string | null }[] = []
+  const actions: { path: string; method: string; body: unknown }[] = []
+  const track = (request: Request) =>
+    seen.push({ path: new URL(request.url).pathname, auth: request.headers.get('Authorization') })
+
+  server.use(
+    http.post(apiUrl('/admin/auth/login'), async ({ request }) => {
+      const body = (await request.json()) as Json
+      if (body.password !== 'Admin-pass-42!') return failure(401, 'invalid_email_or_password')
+      return success({ access: 'admin-access-1', refresh: 'admin-refresh-1' })
+    }),
+    http.post(apiUrl('/admin/auth/logout'), ({ request }) => {
+      track(request)
+      return success(null)
+    }),
+    http.get(apiUrl('/admin/users'), ({ request }) => {
+      track(request)
+      const url = new URL(request.url)
+      const search = url.searchParams.get('search')?.toLowerCase()
+      const status = url.searchParams.get('status')
+      const found = users.items.filter(
+        (item) =>
+          (!search || JSON.stringify(item).toLowerCase().includes(search)) &&
+          (!status || item.status === status),
+      )
+      return paged(found, url)
+    }),
+    http.get(apiUrl('/admin/users/:id'), ({ params, request }) => {
+      track(request)
+      const row = users.items.find((item) => item.id === params.id)
+      return row ? success({ ...adminUserDetail(), ...row }) : failure(404, 'not_found')
+    }),
+    ...(
+      [
+        'disable',
+        'enable',
+        'cancel-deletion',
+        'reset-runs',
+        'revoke-sessions',
+        'password-reset',
+      ] as const
+    ).map((action) =>
+      http.post(apiUrl(`/admin/users/:id/${action}`), async ({ request, params }) => {
+        actions.push({ path: action, method: 'POST', body: await request.json().catch(() => null) })
+        const row = users.items.find((item) => item.id === params.id)
+        if (row && action === 'disable') row.status = 'disabled'
+        if (row && action === 'enable') row.status = 'active'
+        return success(row ?? null)
+      }),
+    ),
+    http.put(apiUrl('/admin/users/:id/plan'), async ({ request, params }) => {
+      const body = (await request.json()) as Json
+      actions.push({ path: 'plan', method: 'PUT', body })
+      const row = users.items.find((item) => item.id === params.id)
+      if (row) row.plan = body.plan
+      return success(row ?? null)
+    }),
+    http.delete(apiUrl('/admin/users/:id'), async ({ request, params }) => {
+      actions.push({ path: '', method: 'DELETE', body: await request.json() })
+      const row = users.items.find((item) => item.id === params.id)
+      if (row) row.status = 'pending_deletion'
+      return success(row ?? null)
+    }),
+    http.get(apiUrl('/admin/logs'), ({ request }) => {
+      track(request)
+      const url = new URL(request.url)
+      actions.push({ path: `logs?${url.searchParams.toString()}`, method: 'GET', body: null })
+      return paged(initial.logs ?? [], url)
+    }),
+    http.get(apiUrl('/admin/reports/review'), ({ request }) =>
+      paged(initial.review ?? [], new URL(request.url)),
+    ),
+    http.get(apiUrl('/admin/reports/review/:id'), ({ params }) => {
+      const row = (initial.review ?? []).find((item) => item.id === params.id)
+      return row ? success(row) : failure(404, 'not_found')
+    }),
+    http.get(apiUrl('/admin/audit-log'), ({ request }) =>
+      paged(initial.audit ?? [], new URL(request.url)),
+    ),
+    http.get(apiUrl('/admin/user-audit-log'), ({ request }) => paged([], new URL(request.url))),
+    http.get(apiUrl('/admin/costs'), ({ request }) =>
+      paged(
+        [
+          {
+            month: '2026-01',
+            cost_usd: 12.5,
+            model_calls: 40,
+            search_calls: 12,
+            firecrawl_credits: 30,
+            input_tokens: 1,
+            output_tokens: 2,
+            unpriced_calls: 0,
+          },
+        ],
+        new URL(request.url),
+      ),
+    ),
+    http.get(apiUrl('/admin/costs/users'), ({ request }) =>
+      paged(
+        [
+          {
+            user_id: 'u1',
+            email: 'grace@example.com',
+            cost_usd: 3.21,
+            model_calls: 9,
+            search_calls: 3,
+            firecrawl_credits: 6,
+            input_tokens: 1,
+            output_tokens: 2,
+            unpriced_calls: 0,
+          },
+        ],
+        new URL(request.url),
+      ),
+    ),
+  )
+  return { users, seen, actions }
+}

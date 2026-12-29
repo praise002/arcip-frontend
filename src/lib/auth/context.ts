@@ -2,6 +2,8 @@ import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { Session, SessionStatus, SignInTokens } from './session'
 
 export const SessionContext = createContext<Session | null>(null)
+/** The admin's own session: a different account, with its own tokens. */
+export const AdminSessionContext = createContext<Session | null>(null)
 
 export type UseSession = {
   status: SessionStatus
@@ -18,10 +20,8 @@ export type UseSession = {
   restore: () => Promise<void>
 }
 
-/** The session's status, kept up to date, and the actions on it. */
-export function useSession(): UseSession {
-  const session = useContext(SessionContext)
-  if (!session) throw new Error('useSession must be used inside <SessionProvider>')
+function useBound(session: Session | null, name: string): UseSession {
+  if (!session) throw new Error(`${name} must be used inside its provider`)
   const { status, restored, explicit, notice } = useSyncExternalStore(
     session.subscribe,
     session.getSnapshot,
@@ -38,4 +38,14 @@ export function useSession(): UseSession {
     dismissRestored: session.dismissRestored,
     restore: session.restore,
   }
+}
+
+/** The signed-in person's session: its status and the actions on it. */
+export function useSession(): UseSession {
+  return useBound(useContext(SessionContext), 'useSession')
+}
+
+/** The admin session. Only available inside the admin area. */
+export function useAdminSession(): UseSession {
+  return useBound(useContext(AdminSessionContext), 'useAdminSession')
 }
