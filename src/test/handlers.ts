@@ -23,4 +23,22 @@ export const handlers: RequestHandler[] = [
       },
     }),
   ),
+  // The home page shows plan usage and a getting-started list.
+  http.get(apiUrl('/profile/usage'), () =>
+    HttpResponse.json({
+      status: 'success',
+      message: 'ok',
+      data: {
+        plan: 'free',
+        products_used: 1,
+        products_allowed: 1,
+        competitors_used: 2,
+        competitors_allowed: 3,
+        runs_used: 1,
+        runs_allowed: 5,
+        runs_remaining: 4,
+        resets_at: '2026-02-01T00:00:00Z',
+      },
+    }),
+  ),
 ]

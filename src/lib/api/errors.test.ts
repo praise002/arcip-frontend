@@ -5,12 +5,26 @@ import { errorMessage, GENERIC_ERROR, KNOWN_ERROR_CODES } from '@/lib/api/errors
 const error = (errCode: string, message = '') => new ApiError({ status: 400, errCode, message })
 
 describe('errorMessage', () => {
-  it('gives the written text for every code the backend defines for sign-in and limits', () => {
+  it('gives the written text for every code the app handles', () => {
     expect([...KNOWN_ERROR_CODES].sort()).toEqual(
       [
         'access_token_required',
         'account_not_verified',
         'bad_response',
+        'competitor_already_exists',
+        'competitor_limit_reached',
+        'competitor_not_ready',
+        'discovery_in_progress',
+        'feedback_already_exists',
+        'not_found',
+        'product_already_exists',
+        'product_has_competitors',
+        'product_limit_reached',
+        'report_not_resendable',
+        'site_forbids_discovery',
+        'source_discovery_failed',
+        'unsafe_url',
+        'weekday_not_allowed',
         'forbidden',
         'google_auth_failed',
         'invalid_current_password',
@@ -41,7 +55,7 @@ describe('errorMessage', () => {
   })
 
   it('falls back to the server message for an unknown code', () => {
-    expect(errorMessage(error('competitor_limit_reached', 'You have reached your limit'))).toBe(
+    expect(errorMessage(error('plan_exploded', 'You have reached your limit'))).toBe(
       'You have reached your limit',
     )
   })

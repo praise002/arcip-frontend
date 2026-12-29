@@ -33,3 +33,11 @@ Slice fields: **Covers** (requirements), **Proves** (acceptance criteria), **Pro
 - [x] **F1.6** Forgot and reset password, one page with three steps. Done.
 - [x] **F1.7** App shell, header with the user's name, sign out, sign out of all devices, restored-account notice. Done.
 - [x] **F1.8** End to end: login, sign-out, register-verify, Google and two-tab refresh run in Chromium. The real-backend run is still to do.
+
+## F2 Shell and onboarding (done in one batch, 2026-12-29)
+
+- [x] Products: list, add, edit, delete with inline confirmation, plan-limit messages, usage meter.
+- [x] Competitors: list, add (needs a product), detail with sources, discovery polling every 3 seconds while pending, find pages again, edit, delete.
+- [x] Usage meter and getting-started checklist on the home page.
+- [x] Shared kit: card, badge, page header, empty and error states, query boundary, pagination, inline confirm, select and textarea fields, safe external links.
+
