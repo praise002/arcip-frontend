@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { register as registerAccount } from '@/features/auth/api'
 import { AuthLayout } from '@/features/auth/AuthLayout'
 import { applyServerError, RATE_LIMIT_SECONDS } from '@/features/auth/formErrors'
+import { verifyEmailState } from '@/features/auth/navigation'
 import { setPending } from '@/features/auth/pending'
 import { PASSWORD_MAX, PASSWORD_MIN, passwordRules } from '@/features/auth/password'
 import { PasswordRules } from '@/features/auth/PasswordRules'
@@ -50,11 +51,6 @@ const schema = z
   })
 
 type Values = z.infer<typeof schema>
-/** What the verify page needs to know: where the code went, and when, for the resend countdown. */
-function codeSentTo(email: string) {
-  return { email, sentAt: Date.now() }
-}
-
 const FIELDS = ['email', 'first_name', 'last_name', 'password'] as const
 
 export function RegisterPage() {
@@ -95,7 +91,7 @@ export function RegisterPage() {
       return
     }
     setPending({ email, password: values.password })
-    void navigate('/verify-email', { state: codeSentTo(email) })
+    void navigate('/verify-email', { state: verifyEmailState(email) })
   }
 
   return (
