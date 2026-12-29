@@ -34,6 +34,9 @@ const DEFAULT_DATA: Record<string, unknown> = {
   },
 }
 
+/** The lists the dashboard shows; empty unless a test replaces them. */
+const DEFAULT_LISTS = ['/reports', '/alerts', '/research/jobs']
+
 type Fixtures = {
   /** API requests the test did not mock. The test fails if any are left at its end. */
   unmocked: string[]
@@ -58,6 +61,23 @@ export const test = base.extend<Fixtures>({
             headers: CORS,
             contentType: 'application/json',
             body: JSON.stringify({ status: 'success', message: 'ok', data }),
+          })
+        })
+      }
+      for (const path of DEFAULT_LISTS) {
+        await page.route(`${API_URL}/api/v1${path}?*`, (route) => {
+          if (route.request().method() === 'OPTIONS')
+            return route.fulfill({ status: 204, headers: CORS })
+          return route.fulfill({
+            status: 200,
+            headers: CORS,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              status: 'success',
+              message: 'ok',
+              data: [],
+              meta: { total: 0, limit: 5, offset: 0 },
+            }),
           })
         })
       }

@@ -8,8 +8,9 @@ export type UseSession = {
   /** True once after a sign-in that ended a pending account deletion. */
   restored: boolean
   explicit: boolean
+  notice: string | null
   signIn: (tokens: SignInTokens) => void
-  signOut: () => void
+  signOut: (options?: { explicit?: boolean; notice?: string }) => void
   logout: () => Promise<void>
   logoutAll: () => Promise<void>
   dismissRestored: () => void
@@ -21,7 +22,7 @@ export type UseSession = {
 export function useSession(): UseSession {
   const session = useContext(SessionContext)
   if (!session) throw new Error('useSession must be used inside <SessionProvider>')
-  const { status, restored, explicit } = useSyncExternalStore(
+  const { status, restored, explicit, notice } = useSyncExternalStore(
     session.subscribe,
     session.getSnapshot,
   )
@@ -29,6 +30,7 @@ export function useSession(): UseSession {
     status,
     restored,
     explicit,
+    notice,
     signIn: session.signIn,
     signOut: session.signOut,
     logout: session.logout,

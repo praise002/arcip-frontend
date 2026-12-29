@@ -216,3 +216,85 @@ export function fakeResearch(initial: { reports?: Json[]; jobs?: Json[] } = {}) 
   )
   return { reports, jobs, calls }
 }
+
+export const alertSummary = (over: Json = {}) => ({
+  id: 'a1',
+  competitor: competitorSummary(),
+  signal_type: 'pricing',
+  content: 'Rival cut the Pro plan from $50 to $45.',
+  source_url: 'https://rival.example/pricing',
+  created_at: '2026-01-12T10:00:00Z',
+  delivered_at: null,
+  ...over,
+})
+
+export function fakeAlerts(alerts: Json[] = []) {
+  server.use(
+    http.get(apiUrl('/alerts'), ({ request }) => paged(alerts, new URL(request.url))),
+    http.get(apiUrl('/alerts/:id'), ({ params }) => {
+      const row = alerts.find((item) => item.id === params.id)
+      return row ? success(row) : failure(404, 'not_found')
+    }),
+  )
+}
+
+export const schedule = (over: Json = {}) => ({
+  status: 'paused',
+  frequency: 'weekly',
+  day_of_week: 'Monday',
+  scheduled_time: '09:00:00',
+  timezone: 'UTC',
+  alerts_enabled: true,
+  created_at: null,
+  updated_at: null,
+  ...over,
+})
+
+/** The schedule, run-now, profile update, change-password, export and delete endpoints. */
+export function fakeSettings(initial: Json = schedule()) {
+  const state = {
+    schedule: initial,
+    patches: [] as unknown[],
+    profilePatches: [] as unknown[],
+    passwordBodies: [] as unknown[],
+    runNow: 0,
+    deleted: 0,
+  }
+  server.use(
+    http.get(apiUrl('/schedule'), () => success(state.schedule)),
+    http.patch(apiUrl('/schedule'), async ({ request }) => {
+      const body = (await request.json()) as Json
+      state.patches.push(body)
+      state.schedule = { ...state.schedule, ...body }
+      return success(state.schedule)
+    }),
+    http.post(apiUrl('/schedule/run-now'), () => {
+      state.runNow += 1
+      return success({ job_ids: ['j1', 'j2'], status: 'pending' }, { status: 202 })
+    }),
+    http.patch(apiUrl('/profile'), async ({ request }) => {
+      const body = (await request.json()) as Json
+      state.profilePatches.push(body)
+      return success({
+        id: 'user-1',
+        email: 'ada@example.com',
+        plan: 'free',
+        created_at: '2026-01-01T00:00:00Z',
+        ...body,
+      })
+    }),
+    http.post(apiUrl('/auth/change-password'), async ({ request }) => {
+      state.passwordBodies.push(await request.json())
+      return success({ access: 'access-new', refresh: 'refresh-new' })
+    }),
+    http.get(apiUrl('/profile/export'), () => success({ profile: { email: 'ada@example.com' } })),
+    http.delete(apiUrl('/profile'), () => {
+      state.deleted += 1
+      return success(
+        { deletion_requested_at: '2026-02-01T00:00:00Z', erase_after: '2026-03-03T00:00:00Z' },
+        { status: 202 },
+      )
+    }),
+  )
+  return state
+}

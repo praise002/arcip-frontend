@@ -55,7 +55,7 @@ test('reloading with a stored token shows the page it was on, and replaces the t
 
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { level: 1, name: 'ARCIP' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   await expect(page).toHaveURL('/')
   expect(await page.evaluate(() => localStorage.getItem('arcip.refresh'))).toBe('refresh-1')
   expect(backend.seen).toEqual(['refresh-0'])
@@ -76,8 +76,8 @@ test('two tabs starting together never send the same refresh token twice (real W
 
   await Promise.all([page.goto('/'), other.goto('/')])
 
-  await expect(page.getByRole('heading', { level: 1, name: 'ARCIP' })).toBeVisible()
-  await expect(other.getByRole('heading', { level: 1, name: 'ARCIP' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+  await expect(other.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   expect(new Set(backend.seen).size).toBe(backend.seen.length)
   expect(backend.seen).toEqual(['refresh-0', 'refresh-1'])
   expect(await page.evaluate(() => localStorage.getItem('arcip.refresh'))).toBe('refresh-2')

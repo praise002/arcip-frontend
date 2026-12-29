@@ -60,7 +60,7 @@ test('register, then verify with the emailed code, ends signed in on the home pa
   await page.getByLabel('Verification code').fill('123 456')
   await page.getByRole('button', { name: 'Verify email' }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'ARCIP' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   await expect(page).toHaveURL('/')
   expect(sent.register).toEqual({
     email: 'ada@example.com',

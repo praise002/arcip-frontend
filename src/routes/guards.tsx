@@ -6,14 +6,18 @@ import { loginPath, safeNext } from '@/lib/auth/redirect'
 
 /** Pages that need a signed-in user. A signed-out visitor goes to /login and comes back. */
 export function RequireAuth() {
-  const { status, explicit, restore } = useSession()
+  const { status, explicit, notice, restore } = useSession()
   const location = useLocation()
 
   if (status === 'restoring') return <LoadingScreen />
   if (status === 'unreachable') return <Unreachable onRetry={() => void restore()} />
   if (status === 'signedOut') {
     // A deliberate sign-out starts clean; an expired session remembers the page.
-    return <Navigate to={explicit ? '/login' : loginPath(location)} replace />
+    return explicit ? (
+      <Navigate to="/login" replace state={notice ? { notice } : undefined} />
+    ) : (
+      <Navigate to={loginPath(location)} replace />
+    )
   }
   return <Outlet />
 }

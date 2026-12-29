@@ -84,7 +84,7 @@ describe('verifying (AC-AUT-11, 12)', () => {
     await user.type(code(), '123456')
     await user.click(verify())
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     expect(sent).toEqual({ email: 'ada@example.com', otp: 123456, password: PASSWORD })
     expect(router.state.location.pathname).toBe('/')
     expect(localStorage.getItem(REFRESH_KEY)).toBe('refresh-1')
@@ -95,7 +95,7 @@ describe('verifying (AC-AUT-11, 12)', () => {
     const { user } = renderVerify()
     await user.type(code(), '123456')
     await user.click(verify())
-    await screen.findByRole('heading', { name: 'ARCIP' })
+    await screen.findByRole('heading', { name: 'Dashboard' })
 
     const { getPending } = await import('@/features/auth/pending')
     expect(getPending()).toBeNull()
@@ -160,7 +160,7 @@ describe('verifying (AC-AUT-11, 12)', () => {
     await user.type(screen.getByLabelText('Password'), PASSWORD)
     await user.click(verify())
 
-    expect(await screen.findByRole('heading', { name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
     expect(sent).toEqual({ email: 'ada@example.com', otp: 123456, password: PASSWORD })
   })
 
@@ -174,7 +174,7 @@ describe('verifying (AC-AUT-11, 12)', () => {
     await user.type(code(), '123456')
     await user.click(verify())
 
-    expect(await screen.findByRole('heading', { name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
     expect(sent).toMatchObject({ email: 'ada@example.com' })
   })
 

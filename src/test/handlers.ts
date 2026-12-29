@@ -41,4 +41,15 @@ export const handlers: RequestHandler[] = [
       },
     }),
   ),
+  // The dashboard also lists the latest reports, alerts and research runs.
+  ...['/reports', '/alerts', '/research/jobs'].map((path) =>
+    http.get(apiUrl(path), () =>
+      HttpResponse.json({
+        status: 'success',
+        message: 'ok',
+        data: [],
+        meta: { total: 0, limit: 20, offset: 0 },
+      }),
+    ),
+  ),
 ]

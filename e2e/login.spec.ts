@@ -47,7 +47,7 @@ test('a wrong password shows one message, then the right one signs in', async ({
   await page.getByLabel('Password').fill('Sunrise-42-Harbor!')
   await page.getByRole('button', { name: 'Sign in' }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'ARCIP' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   await expect(page).toHaveURL('/')
   expect(attempts).toBe(2)
   expect(await page.evaluate(() => localStorage.getItem('arcip.refresh'))).toBe('refresh-1')

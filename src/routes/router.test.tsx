@@ -32,7 +32,7 @@ describe('routes', () => {
   it('shows the home page at /', () => {
     renderAt('/')
 
-    expect(screen.getByRole('heading', { level: 1, name: 'ARCIP' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
   })
 
   it.each(['/nope', '/a/b/c'])('shows the not-found page at %s, with a way home', (path) => {
@@ -88,7 +88,7 @@ describe('error page', () => {
 
     await user.click(screen.getByRole('link', { name: 'Go to the home page' }))
 
-    expect(screen.getByRole('heading', { level: 1, name: 'ARCIP' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
   })
 
   it('also covers a failure outside the page, such as a loader', async () => {

@@ -25,6 +25,8 @@ export type Snapshot = {
   readonly restored: boolean
   /** True when the person chose to sign out, so signing back in need not return them here. */
   readonly explicit: boolean
+  /** A line for the sign-in page after a deliberate sign-out, such as how to restore an account. */
+  readonly notice: string | null
 }
 export type Tokens = { access: string; refresh: string }
 export type SignInTokens = Tokens & { restored?: boolean | undefined }
@@ -88,6 +90,7 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
     status: readRefresh() ? 'restoring' : 'signedOut',
     restored: false,
     explicit: false,
+    notice: null,
   }
   let inFlight: Promise<string> | null = null
   const listeners = new Set<() => void>()
@@ -97,7 +100,8 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
     if (
       merged.status === snapshot.status &&
       merged.restored === snapshot.restored &&
-      merged.explicit === snapshot.explicit
+      merged.explicit === snapshot.explicit &&
+      merged.notice === snapshot.notice
     )
       return
     snapshot = merged
@@ -123,13 +127,23 @@ export function createSession({ locks = browserLocks() }: SessionDeps = {}) {
   function signIn(tokens: SignInTokens): void {
     accessToken = tokens.access
     writeRefresh(tokens.refresh)
-    update({ status: 'signedIn', restored: tokens.restored === true, explicit: false })
+    update({
+      status: 'signedIn',
+      restored: tokens.restored === true,
+      explicit: false,
+      notice: null,
+    })
   }
 
-  function signOut(options: { explicit?: boolean } = {}): void {
+  function signOut(options: { explicit?: boolean; notice?: string } = {}): void {
     removeRefresh()
     accessToken = null
-    update({ status: 'signedOut', restored: false, explicit: options.explicit === true })
+    update({
+      status: 'signedOut',
+      restored: false,
+      explicit: options.explicit === true,
+      notice: options.notice ?? null,
+    })
   }
 
   /** Ends this session on the server, then here, even if the server cannot be reached. */

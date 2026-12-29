@@ -2,9 +2,12 @@ import type { RouteObject } from 'react-router'
 import { AppShell } from '@/components/AppShell'
 import { RouteBoundary } from '@/components/RouteBoundary'
 import { RouteError } from '@/components/RouteError'
-import { Home } from '@/routes/Home'
 import { PublicOnly, RequireAuth } from '@/routes/guards'
 import { CallbackPage } from '@/features/auth/CallbackPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
+import { AlertPage } from '@/features/alerts/AlertPage'
+import { AlertsPage } from '@/features/alerts/AlertsPage'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { CompetitorDetailPage } from '@/features/competitors/CompetitorDetailPage'
 import { CompetitorsPage } from '@/features/competitors/CompetitorsPage'
 import { ReportPage } from '@/features/reports/ReportPage'
@@ -45,13 +48,16 @@ export function appRoutes(
             {
               element: <AppShell />,
               children: [
-                { index: true, element: <Home /> },
+                { index: true, element: <DashboardPage /> },
                 { path: 'products', element: <ProductsPage /> },
                 { path: 'competitors', element: <CompetitorsPage /> },
                 { path: 'competitors/:id', element: <CompetitorDetailPage /> },
                 { path: 'research', element: <ResearchPage /> },
                 { path: 'reports', element: <ReportsPage /> },
                 { path: 'reports/:id', element: <ReportPage /> },
+                { path: 'settings', element: <SettingsPage /> },
+                { path: 'alerts', element: <AlertsPage /> },
+                { path: 'alerts/:id', element: <AlertPage /> },
                 ...protectedExtra,
               ],
             },

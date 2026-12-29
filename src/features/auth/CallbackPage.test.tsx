@@ -39,7 +39,7 @@ describe('Google callback: success (AC-AUT-18)', () => {
     exchangeSucceeds((body) => bodies.push(body))
     const { router } = renderRoutes('/auth/callback?code=abc&is_new=false')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     expect(bodies).toEqual([{ code: 'abc' }])
     expect(router.state.location.pathname).toBe('/')
     expect(router.state.location.search).toBe('')
@@ -52,7 +52,7 @@ describe('Google callback: success (AC-AUT-18)', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent(/signing you in/i)
     await waitFor(() => expect(router.state.location.search).toBe(''))
-    expect(await screen.findByRole('heading', { name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
   })
 
   it('returns to the page the person was going to, once', async () => {
@@ -71,7 +71,7 @@ describe('Google callback: success (AC-AUT-18)', () => {
     exchangeSucceeds()
     const { router } = renderRoutes('/auth/callback?code=abc')
 
-    expect(await screen.findByRole('heading', { name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
 })

@@ -90,7 +90,7 @@ describe('signing in', () => {
 
     await user.click(submit())
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     expect(sent).toEqual({ email: 'ada@example.com', password: PASSWORD })
     expect(router.state.location.pathname).toBe('/')
     expect(localStorage.getItem(REFRESH_KEY)).toBe('refresh-1')
@@ -115,7 +115,7 @@ describe('signing in', () => {
     const { user, router } = renderRoutes('/login')
     await fill(user)
     await user.click(submit())
-    await screen.findByRole('heading', { name: 'ARCIP' })
+    await screen.findByRole('heading', { name: 'Dashboard' })
 
     const where = router.state.location
     expect(`${where.pathname}${where.search}${where.hash}`).not.toContain('Sunrise')
@@ -140,7 +140,7 @@ describe('signing in', () => {
     await user.click(submit())
 
     expect(submit()).toBeDisabled()
-    await screen.findByRole('heading', { name: 'ARCIP' })
+    await screen.findByRole('heading', { name: 'Dashboard' })
   })
 
   it('AC-AUT-14: wrong credentials show one generic message and keep the email', async () => {

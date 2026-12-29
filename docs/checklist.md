@@ -48,3 +48,10 @@ Slice fields: **Covers** (requirements), **Proves** (acceptance criteria), **Pro
 - [x] Reports: list with debounced search and paging; report page with safe markdown, one-time rating, email-me resend and its refusals.
 - [x] Report text is rendered as markdown only: no raw HTML, no images, links checked, headings shifted below the page's h1. Proved in jsdom and in Chromium (a script and a tracking image do nothing).
 
+## F4 Dashboard and alerts, F5 Settings (done in one batch, 2026-12-29)
+
+- [x] Dashboard: latest reports, recent alerts, recent research (polling while active), plan usage, getting-started list. Each section loads and fails on its own.
+- [x] Alerts: list with paging, detail with plain-text content and a checked source link.
+- [x] Settings: profile; schedule (on/off, weekly or daily, day, time, time zone, alerts, research every competitor now); change password (keeps this session on the new tokens); data export as JSON; account deletion with the restore notice carried to the sign-in page by the session.
+- [x] The session now carries a sign-out notice, so the guard's own redirect to /login does not drop it.
+

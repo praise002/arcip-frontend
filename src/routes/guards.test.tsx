@@ -39,7 +39,7 @@ describe('protected pages (R-AUT-7, AC-AUT-7)', () => {
 
     act(() => session.signIn(SIGNED_IN))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
 
@@ -63,7 +63,9 @@ describe('protected pages (R-AUT-7, AC-AUT-7)', () => {
 
       act(() => session.signIn(SIGNED_IN))
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'ARCIP' })).toBeInTheDocument()
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Dashboard' }),
+      ).toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/')
       expect(router.state.location.search).toBe('')
     },
@@ -79,7 +81,7 @@ describe('public pages (AC-AUT-8)', () => {
   it('sends a signed-in visitor from /login to /', async () => {
     const { router } = renderRoutes('/login', { session: testSession(SIGNED_IN) })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
 
@@ -140,7 +142,7 @@ describe('reloading with a stored refresh token (R-AUT-5, AC-AUT-5)', () => {
 
     expect(screen.getByRole('status')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument()
-    expect(await screen.findByRole('heading', { level: 1, name: 'ARCIP' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
   })
 
   it('goes to /login with the page remembered when the stored token is refused', async () => {

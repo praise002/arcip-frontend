@@ -41,7 +41,7 @@ test('Continue with Google goes out, comes back to /auth/callback and ends signe
   await page.goto('/login?next=%2F')
   await page.getByRole('link', { name: 'Continue with Google' }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'ARCIP' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   await expect(page).toHaveURL('/')
   expect(exchanges).toEqual([{ code: 'abc' }])
   expect(await page.evaluate(() => localStorage.getItem('arcip.refresh'))).toBe('refresh-1')
