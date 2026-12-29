@@ -9,7 +9,7 @@ import { server } from '@/test/server'
 
 beforeEach(() => sessionStorage.clear())
 
-const protectedExtra = [{ path: 'reports/:id', element: <p>Report page</p> }]
+const protectedExtra = [{ path: 'widgets/:id', element: <p>Widget page</p> }]
 
 function exchangeSucceeds(capture?: (body: unknown) => void, wait = 0) {
   server.use(
@@ -56,12 +56,12 @@ describe('Google callback: success (AC-AUT-18)', () => {
   })
 
   it('returns to the page the person was going to, once', async () => {
-    sessionStorage.setItem('arcip.next', '/reports/7?tab=2')
+    sessionStorage.setItem('arcip.next', '/widgets/7?tab=2')
     exchangeSucceeds()
     const { router } = renderRoutes('/auth/callback?code=abc', { protectedExtra })
 
-    expect(await screen.findByText('Report page')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/reports/7')
+    expect(await screen.findByText('Widget page')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/widgets/7')
     expect(router.state.location.search).toBe('?tab=2')
     expect(sessionStorage.getItem('arcip.next')).toBeNull()
   })

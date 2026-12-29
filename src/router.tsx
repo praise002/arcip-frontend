@@ -7,6 +7,9 @@ import { PublicOnly, RequireAuth } from '@/routes/guards'
 import { CallbackPage } from '@/features/auth/CallbackPage'
 import { CompetitorDetailPage } from '@/features/competitors/CompetitorDetailPage'
 import { CompetitorsPage } from '@/features/competitors/CompetitorsPage'
+import { ReportPage } from '@/features/reports/ReportPage'
+import { ReportsPage } from '@/features/reports/ReportsPage'
+import { ResearchPage } from '@/features/research/ResearchPage'
 import { ProductsPage } from '@/features/products/ProductsPage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
@@ -46,6 +49,9 @@ export function appRoutes(
                 { path: 'products', element: <ProductsPage /> },
                 { path: 'competitors', element: <CompetitorsPage /> },
                 { path: 'competitors/:id', element: <CompetitorDetailPage /> },
+                { path: 'research', element: <ResearchPage /> },
+                { path: 'reports', element: <ReportsPage /> },
+                { path: 'reports/:id', element: <ReportPage /> },
                 ...protectedExtra,
               ],
             },

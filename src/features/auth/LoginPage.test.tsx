@@ -98,15 +98,15 @@ describe('signing in', () => {
 
   it('returns to the page the person was going to', async () => {
     loginSucceeds()
-    const { user, router } = renderRoutes('/reports/7?tab=2', {
-      protectedExtra: [{ path: 'reports/:id', element: <p>Report page</p> }],
+    const { user, router } = renderRoutes('/widgets/7?tab=2', {
+      protectedExtra: [{ path: 'widgets/:id', element: <p>Widget page</p> }],
     })
     await screen.findByRole('heading', { name: 'Sign in' })
     await fill(user)
 
     await user.click(submit())
 
-    expect(await screen.findByText('Report page')).toBeInTheDocument()
+    expect(await screen.findByText('Widget page')).toBeInTheDocument()
     expect(router.state.location.search).toBe('?tab=2')
   })
 
@@ -291,9 +291,9 @@ describe('Continue with Google (R-AUT-11, AC-AUT-17)', () => {
   })
 
   it('remembers where the person was going before leaving for Google', async () => {
-    const { user } = renderRoutes('/login?next=%2Freports%2F7')
+    const { user } = renderRoutes('/login?next=%2Fwidgets%2F7')
     await user.click(screen.getByRole('link', { name: 'Continue with Google' }))
-    expect(sessionStorage.getItem('arcip.next')).toBe('/reports/7')
+    expect(sessionStorage.getItem('arcip.next')).toBe('/widgets/7')
   })
 
   it('does not remember an address on another site', async () => {

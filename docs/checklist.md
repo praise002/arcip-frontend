@@ -41,3 +41,10 @@ Slice fields: **Covers** (requirements), **Proves** (acceptance criteria), **Pro
 - [x] Usage meter and getting-started checklist on the home page.
 - [x] Shared kit: card, badge, page header, empty and error states, query boundary, pagination, inline confirm, select and textarea fields, safe external links.
 
+## F3 Research and reports (done in one batch, 2026-12-29)
+
+- [x] Run research from a competitor page, follow the job (polling every 2.5 seconds) to done or failed, link to the report.
+- [x] Research page: every run with its status, polling while any is active.
+- [x] Reports: list with debounced search and paging; report page with safe markdown, one-time rating, email-me resend and its refusals.
+- [x] Report text is rendered as markdown only: no raw HTML, no images, links checked, headings shifted below the page's h1. Proved in jsdom and in Chromium (a script and a tracking image do nothing).
+

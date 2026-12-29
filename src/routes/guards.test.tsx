@@ -6,7 +6,7 @@ import { apiUrl } from '@/test/handlers'
 import { renderRoutes, SIGNED_IN, storedSession, testSession } from '@/test/renderRoutes'
 import { server } from '@/test/server'
 
-const report = { path: 'reports/:id', element: <p>Report page</p> }
+const report = { path: 'widgets/:id', element: <p>Widget page</p> }
 const protectedExtra = [report]
 
 const signInHeading = () => screen.getByRole('heading', { level: 1, name: 'Sign in' })
@@ -44,14 +44,14 @@ describe('protected pages (R-AUT-7, AC-AUT-7)', () => {
   })
 
   it('remembers a deep link and returns to it after signing in', async () => {
-    const { router, session } = renderRoutes('/reports/7?tab=2', { protectedExtra })
+    const { router, session } = renderRoutes('/widgets/7?tab=2', { protectedExtra })
     await screen.findByRole('heading', { name: 'Sign in' })
-    expect(router.state.location.search).toBe('?next=%2Freports%2F7%3Ftab%3D2')
+    expect(router.state.location.search).toBe('?next=%2Fwidgets%2F7%3Ftab%3D2')
 
     act(() => session.signIn(SIGNED_IN))
 
-    expect(await screen.findByText('Report page')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/reports/7')
+    expect(await screen.findByText('Widget page')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/widgets/7')
     expect(router.state.location.search).toBe('?tab=2')
   })
 
@@ -70,8 +70,8 @@ describe('protected pages (R-AUT-7, AC-AUT-7)', () => {
   )
 
   it('shows a protected page to a signed-in user', () => {
-    renderRoutes('/reports/7', { session: testSession(SIGNED_IN), protectedExtra })
-    expect(screen.getByText('Report page')).toBeInTheDocument()
+    renderRoutes('/widgets/7', { session: testSession(SIGNED_IN), protectedExtra })
+    expect(screen.getByText('Widget page')).toBeInTheDocument()
   })
 })
 
@@ -84,13 +84,13 @@ describe('public pages (AC-AUT-8)', () => {
   })
 
   it('sends a signed-in visitor to a safe next path', async () => {
-    const { router } = renderRoutes('/login?next=%2Freports%2F7', {
+    const { router } = renderRoutes('/login?next=%2Fwidgets%2F7', {
       session: testSession(SIGNED_IN),
       protectedExtra,
     })
 
-    expect(await screen.findByText('Report page')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/reports/7')
+    expect(await screen.findByText('Widget page')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/widgets/7')
   })
 
   it('shows the sign-in page to a signed-out visitor', () => {
@@ -106,31 +106,31 @@ describe('public pages (AC-AUT-8)', () => {
 
 describe('losing the session (AC-AUT-3)', () => {
   it('goes to /login when the session ends, and comes back to the page after signing in', async () => {
-    const { router, session } = renderRoutes('/reports/7', {
+    const { router, session } = renderRoutes('/widgets/7', {
       session: testSession(SIGNED_IN),
       protectedExtra,
     })
-    expect(screen.getByText('Report page')).toBeInTheDocument()
+    expect(screen.getByText('Widget page')).toBeInTheDocument()
 
     act(() => session.signOut())
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
-    expect(router.state.location.search).toBe('?next=%2Freports%2F7')
+    expect(router.state.location.search).toBe('?next=%2Fwidgets%2F7')
   })
 })
 
 describe('reloading with a stored refresh token (R-AUT-5, AC-AUT-5)', () => {
   it('shows a loading screen, refreshes, then lands on the same page', async () => {
     refreshSucceeds()
-    const { router } = renderRoutes('/reports/7', { session: storedSession(), protectedExtra })
+    const { router } = renderRoutes('/widgets/7', { session: storedSession(), protectedExtra })
 
     expect(screen.getByRole('status')).toHaveTextContent(/loading/i)
-    expect(screen.queryByText('Report page')).not.toBeInTheDocument()
+    expect(screen.queryByText('Widget page')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument()
 
-    expect(await screen.findByText('Report page')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/reports/7')
+    expect(await screen.findByText('Widget page')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/widgets/7')
     expect(localStorage.getItem(REFRESH_KEY)).toBe('refresh-1')
   })
 
@@ -152,16 +152,16 @@ describe('reloading with a stored refresh token (R-AUT-5, AC-AUT-5)', () => {
         ),
       ),
     )
-    const { router } = renderRoutes('/reports/7', { session: storedSession(), protectedExtra })
+    const { router } = renderRoutes('/widgets/7', { session: storedSession(), protectedExtra })
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
-    expect(router.state.location.search).toBe('?next=%2Freports%2F7')
+    expect(router.state.location.search).toBe('?next=%2Fwidgets%2F7')
     expect(localStorage.getItem(REFRESH_KEY)).toBeNull()
   })
 
   it('offers a retry when the server cannot be reached, and keeps the token', async () => {
     server.use(http.post(apiUrl('/auth/token/refresh'), () => HttpResponse.error()))
-    const { user } = renderRoutes('/reports/7', { session: storedSession(), protectedExtra })
+    const { user } = renderRoutes('/widgets/7', { session: storedSession(), protectedExtra })
 
     expect(await screen.findByRole('heading', { name: /can.t reach/i })).toBeInTheDocument()
     expect(localStorage.getItem(REFRESH_KEY)).toBe('refresh-0')
@@ -170,7 +170,7 @@ describe('reloading with a stored refresh token (R-AUT-5, AC-AUT-5)', () => {
     refreshSucceeds()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByText('Report page')).toBeInTheDocument()
+    expect(await screen.findByText('Widget page')).toBeInTheDocument()
   })
 
   it('refreshes once even when the app renders twice', async () => {

@@ -129,3 +129,90 @@ export function fakeCatalog(initial: { products?: Json[]; competitors?: Json[] }
   server.use(...handlers)
   return { products, competitors, calls }
 }
+
+export const reportSummary = (over: Json = {}) => ({
+  id: 'r1',
+  competitor: competitorSummary(),
+  created_at: '2026-01-10T09:00:00Z',
+  delivered_at: null,
+  delivery_status: 'not_sent',
+  sources_count: 4,
+  status: 'completed',
+  ...over,
+})
+
+export const report = (over: Json = {}) => ({
+  ...reportSummary(),
+  content: '# Rival Inc\n\nThey **cut prices** by 10%.',
+  feedback: null,
+  ...over,
+})
+
+export const job = (over: Json = {}) => ({
+  id: 'j1',
+  competitor: competitorSummary(),
+  job_type: 'on_demand',
+  status: 'pending',
+  created_at: '2026-01-10T08:00:00Z',
+  started_at: null,
+  completed_at: null,
+  ...over,
+})
+
+/** In-memory research jobs and reports. */
+export function fakeResearch(initial: { reports?: Json[]; jobs?: Json[] } = {}) {
+  const reports: Store<Json> = { items: initial.reports ?? [] }
+  const jobs: Store<Json> = { items: initial.jobs ?? [] }
+  const calls = {
+    trigger: [] as unknown[],
+    resend: 0,
+    queries: [] as string[],
+    rated: [] as unknown[],
+  }
+
+  server.use(
+    http.post(apiUrl('/research/trigger'), async ({ request }) => {
+      const body = await request.json()
+      calls.trigger.push(body)
+      const row = job({ id: `j${100 + jobs.items.length}`, status: 'pending' })
+      jobs.items.push(row)
+      return success({ job_id: row.id, status: 'pending' }, { status: 202 })
+    }),
+    http.get(apiUrl('/research/jobs'), ({ request }) => paged(jobs.items, new URL(request.url))),
+    http.get(apiUrl('/research/jobs/:id'), ({ params }) => {
+      const row = jobs.items.find((item) => item.id === params.id)
+      return row ? success(row) : failure(404, 'not_found')
+    }),
+    http.get(apiUrl('/reports'), ({ request }) => {
+      const url = new URL(request.url)
+      const q = url.searchParams.get('q')
+      calls.queries.push(q ?? '')
+      const found = q
+        ? reports.items.filter((item) =>
+            JSON.stringify(item).toLowerCase().includes(q.toLowerCase()),
+          )
+        : reports.items
+      return paged(found, url)
+    }),
+    http.get(apiUrl('/reports/:id'), ({ params }) => {
+      const row = reports.items.find((item) => item.id === params.id)
+      return row ? success(row) : failure(404, 'not_found')
+    }),
+    http.post(apiUrl('/reports/:id/feedback'), async ({ params, request }) => {
+      const row = reports.items.find((item) => item.id === params.id)
+      if (!row) return failure(404, 'not_found')
+      const body = (await request.json()) as Json
+      calls.rated.push(body)
+      row.feedback = { id: 'f1', created_at: '2026-01-11T00:00:00Z', comment: null, ...body }
+      return success(row.feedback, { status: 201 })
+    }),
+    http.post(apiUrl('/reports/:id/resend'), ({ params }) => {
+      const row = reports.items.find((item) => item.id === params.id)
+      if (!row) return failure(404, 'not_found')
+      calls.resend += 1
+      row.delivery_status = 'pending'
+      return success(null, { status: 202 })
+    }),
+  )
+  return { reports, jobs, calls }
+}
