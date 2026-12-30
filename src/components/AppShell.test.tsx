@@ -91,11 +91,12 @@ describe('app shell (R-AUT-13, R-AUT-14, R-AUT-19)', () => {
     const { user } = renderRoutes('/', { session })
     act(() => session.signIn({ access: 'a', refresh: 'r', restored: true }))
 
-    const notice = await screen.findByRole('status')
-    expect(notice).toHaveTextContent(
+    // The loading screen is a status too, so wait for the notice itself.
+    const dismiss = await screen.findByRole('button', { name: 'Dismiss' })
+    expect(screen.getByRole('status')).toHaveTextContent(
       'Your account was restored. Your schedule is paused; turn it back on in Settings.',
     )
-    await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+    await user.click(dismiss)
     expect(screen.queryByText(/account was restored/i)).not.toBeInTheDocument()
   })
 

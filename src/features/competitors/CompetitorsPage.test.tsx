@@ -152,6 +152,8 @@ describe('competitor page', () => {
     await user.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/competitors'))
+    // Wait for the list to load, so none of its requests run on into the next test.
+    expect(await screen.findByText('No competitors yet')).toBeInTheDocument()
     expect(backend.competitors.items).toHaveLength(0)
   })
 

@@ -102,3 +102,15 @@ describe('error page', () => {
     expect(screen.queryByText(/loader exploded/)).not.toBeInTheDocument()
   })
 })
+
+describe('first load of a page that is downloaded on demand', () => {
+  it('shows the loading screen while the page is on its way', () => {
+    const warn = vi.spyOn(console, 'warn')
+    const pending: RouteObject = { path: 'slow', lazy: () => new Promise<never>(() => undefined) }
+
+    renderRoutes('/slow', { extra: [pending] })
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('HydrateFallback'))
+  })
+})

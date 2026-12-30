@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { RouteObject } from 'react-router'
 import { AppShell } from '@/components/AppShell'
+import { LoadingScreen } from '@/components/LoadingScreen'
 import { RouteBoundary } from '@/components/RouteBoundary'
 import { RouteError } from '@/components/RouteError'
 import { PublicOnly, RequireAuth } from '@/routes/guards'
@@ -31,6 +32,8 @@ export function appRoutes(
     {
       element: <RouteBoundary />,
       errorElement: <RouteError />,
+      // Shown on a first load that lands on a page which is still downloading.
+      HydrateFallback: LoadingScreen,
       children: [
         {
           element: <PublicOnly />,
