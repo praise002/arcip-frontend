@@ -205,7 +205,6 @@ function VerifyForm({ email, password, sentAt }: FormProps) {
           >
             {waiting ? `Resend code in ${clock(resendCooldown.remaining)}` : 'Resend code'}
           </Button>
-          <p>You can request up to 3 codes an hour.</p>
         </div>
       </form>
     </AuthLayout>

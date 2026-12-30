@@ -207,7 +207,6 @@ describe('resending the code (R-AUT-9, AC-AUT-13)', () => {
 
     expect(resend()).toBeDisabled()
     expect(resend()).toHaveTextContent('2:00')
-    expect(screen.getByText(/up to 3 codes an hour/i)).toBeInTheDocument()
 
     act(() => vi.advanceTimersByTime(61_000))
     expect(resend()).toHaveTextContent('0:59')

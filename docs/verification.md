@@ -1,6 +1,6 @@
 # Verification Report
 
-**Scope:** the `HydrateFallback` fix: `src/router.tsx` and three test files. Not a re-audit of the slices; the F2 to F7 report is in git history (`e46ad2c`).
+**Scope:** the `HydrateFallback` fix and removing the hourly-limit note from the verify page (R-AUT-9 updated to match). Not a re-audit of the slices; the F2 to F7 report is in git history (`e46ad2c`).
 **Date:** 2026-12-30
 **Blockers:** 0 **Major:** 0 **Minor:** 2
 **Verdict:** PASS
