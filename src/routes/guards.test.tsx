@@ -25,17 +25,24 @@ function refreshSucceeds() {
 }
 
 describe('protected pages (R-AUT-7, AC-AUT-7)', () => {
-  it('sends a signed-out visitor from / to /login', async () => {
+  it('shows a signed-out visitor the public home page at /', async () => {
     const { router } = renderRoutes('/')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/login')
-    expect(router.state.location.search).toBe('')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /what your competitors are doing/i }),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute(
+      'href',
+      '/register',
+    )
   })
 
-  it('returns to / after signing in', async () => {
-    const { router, session } = renderRoutes('/')
-    await screen.findByRole('heading', { name: 'Sign in' })
+  it('shows the dashboard at / after signing in', async () => {
+    const { user, router, session } = renderRoutes('/')
+    await user.click(await screen.findByRole('link', { name: 'Sign in' }))
+    await screen.findByRole('heading', { level: 1, name: 'Sign in' })
 
     act(() => session.signIn(SIGNED_IN))
 

@@ -32,8 +32,9 @@ test('a wrong password shows one message, then the right one signs in', async ({
     })
   })
 
-  // A signed-out visit to the home page is sent to /login.
+  // A signed-out visitor starts on the home page and follows its sign-in link.
   await page.goto('/')
+  await page.getByRole('link', { name: 'Sign in' }).click()
   await expect(page).toHaveURL('/login')
 
   await page.getByLabel('Email').fill('ada@example.com')
