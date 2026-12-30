@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import { ErrorPage } from '@/components/ErrorPage'
+import { reportError } from '@/lib/monitoring'
 
 type Props = {
   children: ReactNode
@@ -18,6 +19,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromProps(props: Props, state: State): Partial<State> | null {
     return props.resetKey === state.resetKey ? null : { failed: false, resetKey: props.resetKey }
+  }
+
+  componentDidCatch(error: unknown): void {
+    reportError(error)
   }
 
   render(): ReactNode {

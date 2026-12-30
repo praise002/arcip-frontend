@@ -26,3 +26,19 @@ describe('parseEnv', () => {
     expect(result).toEqual({ ok: true, env: { VITE_API_URL: 'http://localhost:8020' } })
   })
 })
+
+describe('VITE_SENTRY_DSN', () => {
+  it('is optional, and empty means off', () => {
+    const base = { VITE_API_URL: 'http://localhost:8020' }
+    expect(parseEnv(base)).toMatchObject({ ok: true })
+    expect(parseEnv({ ...base, VITE_SENTRY_DSN: '' })).toMatchObject({
+      ok: true,
+      env: { VITE_SENTRY_DSN: undefined },
+    })
+  })
+
+  it('must be a URL when set', () => {
+    const result = parseEnv({ VITE_API_URL: 'http://localhost:8020', VITE_SENTRY_DSN: 'nope' })
+    expect(result).toMatchObject({ ok: false })
+  })
+})

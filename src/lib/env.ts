@@ -8,6 +8,12 @@ const schema = z.object({
       error: 'VITE_API_URL must start with http:// or https://',
     })
     .transform((value) => value.replace(/\/+$/, '')),
+  /** Optional. Turns on error reporting. Empty means off. */
+  VITE_SENTRY_DSN: z
+    .string()
+    .url({ error: 'VITE_SENTRY_DSN must be a URL, or left empty' })
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
 })
 
 export type Env = z.infer<typeof schema>

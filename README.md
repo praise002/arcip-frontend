@@ -20,9 +20,10 @@ npm run dev              # http://localhost:5173
 `.env` needs one setting. The app shows a configuration error page instead of starting if it is
 missing or is not an http(s) URL.
 
-| Variable       | Meaning                                | Example                 |
-| -------------- | -------------------------------------- | ----------------------- |
-| `VITE_API_URL` | Origin of the backend, with no `/api`. | `http://localhost:8020` |
+| Variable          | Meaning                                                             | Example                             |
+| ----------------- | ------------------------------------------------------------------- | ----------------------------------- |
+| `VITE_API_URL`    | Origin of the backend, with no `/api`.                              | `http://localhost:8020`             |
+| `VITE_SENTRY_DSN` | Optional. Turns on error reporting with Sentry. Empty keeps it off. | `https://key@o1.ingest.sentry.io/1` |
 
 Only variables that start with `VITE_` reach the browser, and they are public. Never put a secret
 in one. All reads go through `src/lib/env.ts`.

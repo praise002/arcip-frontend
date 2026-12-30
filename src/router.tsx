@@ -1,24 +1,23 @@
+import type { ComponentType } from 'react'
 import type { RouteObject } from 'react-router'
 import { AppShell } from '@/components/AppShell'
 import { RouteBoundary } from '@/components/RouteBoundary'
 import { RouteError } from '@/components/RouteError'
 import { PublicOnly, RequireAuth } from '@/routes/guards'
 import { CallbackPage } from '@/features/auth/CallbackPage'
-import { SettingsPage } from '@/features/settings/SettingsPage'
-import { AlertPage } from '@/features/alerts/AlertPage'
-import { AlertsPage } from '@/features/alerts/AlertsPage'
-import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { CompetitorDetailPage } from '@/features/competitors/CompetitorDetailPage'
-import { CompetitorsPage } from '@/features/competitors/CompetitorsPage'
-import { ReportPage } from '@/features/reports/ReportPage'
-import { ReportsPage } from '@/features/reports/ReportsPage'
-import { ResearchPage } from '@/features/research/ResearchPage'
-import { ProductsPage } from '@/features/products/ProductsPage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
 import { NotFound } from '@/routes/NotFound'
+
+/**
+ * A page that is downloaded when it is first opened, so the first load carries only what the
+ * sign-in pages need. (Reports pull in the markdown renderer, the largest dependency.)
+ */
+function page<M extends Record<string, ComponentType>>(load: () => Promise<M>, name: keyof M) {
+  return { lazy: async () => ({ Component: (await load())[name] }) }
+}
 
 /**
  * Every page of the app. `extra` (no guard) and `protectedExtra` (behind sign-in) are for tests
@@ -48,16 +47,52 @@ export function appRoutes(
             {
               element: <AppShell />,
               children: [
-                { index: true, element: <DashboardPage /> },
-                { path: 'products', element: <ProductsPage /> },
-                { path: 'competitors', element: <CompetitorsPage /> },
-                { path: 'competitors/:id', element: <CompetitorDetailPage /> },
-                { path: 'research', element: <ResearchPage /> },
-                { path: 'reports', element: <ReportsPage /> },
-                { path: 'reports/:id', element: <ReportPage /> },
-                { path: 'settings', element: <SettingsPage /> },
-                { path: 'alerts', element: <AlertsPage /> },
-                { path: 'alerts/:id', element: <AlertPage /> },
+                {
+                  index: true,
+                  ...page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage'),
+                },
+                {
+                  path: 'products',
+                  ...page(() => import('@/features/products/ProductsPage'), 'ProductsPage'),
+                },
+                {
+                  path: 'competitors',
+                  ...page(
+                    () => import('@/features/competitors/CompetitorsPage'),
+                    'CompetitorsPage',
+                  ),
+                },
+                {
+                  path: 'competitors/:id',
+                  ...page(
+                    () => import('@/features/competitors/CompetitorDetailPage'),
+                    'CompetitorDetailPage',
+                  ),
+                },
+                {
+                  path: 'research',
+                  ...page(() => import('@/features/research/ResearchPage'), 'ResearchPage'),
+                },
+                {
+                  path: 'reports',
+                  ...page(() => import('@/features/reports/ReportsPage'), 'ReportsPage'),
+                },
+                {
+                  path: 'reports/:id',
+                  ...page(() => import('@/features/reports/ReportPage'), 'ReportPage'),
+                },
+                {
+                  path: 'settings',
+                  ...page(() => import('@/features/settings/SettingsPage'), 'SettingsPage'),
+                },
+                {
+                  path: 'alerts',
+                  ...page(() => import('@/features/alerts/AlertsPage'), 'AlertsPage'),
+                },
+                {
+                  path: 'alerts/:id',
+                  ...page(() => import('@/features/alerts/AlertPage'), 'AlertPage'),
+                },
                 ...protectedExtra,
               ],
             },

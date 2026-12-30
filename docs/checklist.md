@@ -62,3 +62,11 @@ Slice fields: **Covers** (requirements), **Proves** (acceptance criteria), **Pro
 - [x] Users: list with search and status filter; detail with change plan, disable and delete (each needs a reason), enable, cancel deletion, reset runs, sign out everywhere, send password reset.
 - [x] Research logs with filters, review queue and report view (markdown, same safety as the app), costs by month and by user, audit logs for admin and user actions.
 
+## F7 Polish and launch (code done 2026-12-29; launch steps need a deployment)
+
+- [x] Every signed-in page is downloaded when first opened. The first load fell from 747 kB to 532 kB (167 kB gzipped); markdown (160 kB) and admin (20 kB) load on demand.
+- [x] Optional Sentry reporting (off without a DSN), scrubbed, with crashed pages and failed routes reported.
+- [x] Error pages, empty states, skip link, focus on route change, axe checks on every page.
+- [ ] Production: set the API origin in the `connect-src` of `vercel.json` (it holds a placeholder), set `VITE_API_URL` and optionally `VITE_SENTRY_DSN` in Vercel, set `BACKEND_CORS_ORIGINS` and `FRONTEND_CALLBACK_URL` in the backend.
+- [ ] One run against the real backend (register, verify, sign in, Google, research, report). Nothing here has run against it; all tests use mocks.
+

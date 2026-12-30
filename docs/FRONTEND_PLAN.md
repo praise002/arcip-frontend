@@ -18,6 +18,11 @@ admin user management), so this plan covers what the API serves today.
 | F7 | Tests | Vitest + Testing Library; Playwright against MSW mocks in CI | Backend needs Docker; frontend must not |
 | F8 | UI kit | shadcn/ui (works with Vite) on a neutral theme; no reference design | You have none; revisit after F2 |
 | F9 | Admin | Same app, separate area: `/admin/login`, own tokens, own refresh/logout, under a lazy-loaded route group | Admin is a separate table with its own `/admin/auth/*`; no profile flag needed |
+| F11 | Process, F2 to F7 | Built in larger batches with no per-slice spec, approval or report; one full check run (typecheck, lint, format, unit, build, e2e) before each commit | You asked for speed after F1. The F1 slices followed the full spec, verify and commit cycle |
+| F12 | Two sessions | The app has two independent sessions, a person's and the admin's, chosen by route (`/admin/...`). Each has its own storage key, refresh route and lock | Admin is a different account in a different table. A test proves admin requests never carry the user's token |
+| F13 | Google return path | The page the person was going to is kept in `sessionStorage` (`arcip.next`) across the Google round trip, as a checked same-site path | Google leaves the app; the path is not a secret |
+| F14 | Registration password | Kept in a module variable, never in router state | The browser keeps router state across a reload, which would defeat "ask for the password again" |
+| F15 | Error reporting | Optional Sentry, off unless `VITE_SENTRY_DSN` is set, loaded only then, scrubbed of cookies, headers, bodies and query strings | A one-time sign-in code can sit in an address |
 | F10 | TypeScript version | Pinned to **5.9**, not 7 | TypeScript 7 ships no JavaScript compiler API. `openapi-typescript` (F0.3) and `typescript-eslint` (F0.5) need it, so they fail on 7. Revisit when both support 7 |
 
 Backend changes needed: set `BACKEND_CORS_ORIGINS` to the frontend origins (`http://localhost:5173`
